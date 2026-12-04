@@ -44,7 +44,8 @@ lsd/
 ├── app/src/main/java/com/example/lsd/
 │   ├── Contacts.kt              FavoriteContact model, ContactsRepository, applySavedOrder, Prefs
 │   └── MainActivity.kt          all UI: permissions, top bar, grid, drag-reorder, confirm dialog, settings, placeCall
-└── docs/PROJECT.md              this file
+├── docs/PROJECT.md              this file
+└── docs/mockup-main-3-columns.png   main-screen mockup shown in the README
 ```
 
 ## How it works
