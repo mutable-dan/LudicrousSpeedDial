@@ -82,6 +82,12 @@ const val MIN_COLUMNS = 2
 const val MAX_COLUMNS = 8
 const val DEFAULT_COLUMNS = 3
 
+/** Contact-name text size, in percent of the normal size. */
+const val MIN_TEXT_SIZE = 80
+const val MAX_TEXT_SIZE = 150
+const val DEFAULT_TEXT_SIZE = 100
+const val TEXT_SIZE_STEP = 10
+
 /** Small settings store. */
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("lsd", Context.MODE_PRIVATE)
@@ -98,4 +104,9 @@ class Prefs(context: Context) {
         // Older versions allowed 1 column; clamp anything out of range.
         get() = sp.getInt("columns", DEFAULT_COLUMNS).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
         set(value) = sp.edit().putInt("columns", value.coerceIn(MIN_COLUMNS, MAX_COLUMNS)).apply()
+
+    /** Contact-name text size in percent (100 = normal). */
+    var textSize: Int
+        get() = sp.getInt("text_size", DEFAULT_TEXT_SIZE).coerceIn(MIN_TEXT_SIZE, MAX_TEXT_SIZE)
+        set(value) = sp.edit().putInt("text_size", value.coerceIn(MIN_TEXT_SIZE, MAX_TEXT_SIZE)).apply()
 }

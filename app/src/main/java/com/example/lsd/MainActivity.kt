@@ -216,6 +216,7 @@ fun FavoritesScreen() {
     var pendingCall by remember { mutableStateOf<FavoriteContact?>(null) }
     var askBeforeCall by remember { mutableStateOf(prefs.askBeforeCall) }
     var columns by remember { mutableIntStateOf(prefs.columns) }
+    var textSize by remember { mutableIntStateOf(prefs.textSize) }
 
     // Reload every time the app comes to the foreground, so newly starred contacts show up.
     LifecycleResumeEffect(Unit) {
@@ -258,6 +259,7 @@ fun FavoritesScreen() {
                 else -> FavoritesGrid(
                     contacts = list,
                     columns = columns,
+                    textSize = textSize,
                     editMode = editMode,
                     onMove = { from, to ->
                         contacts = contacts?.toMutableList()?.apply { add(to, removeAt(from)) }
@@ -291,6 +293,11 @@ fun FavoritesScreen() {
             onColumnsChange = {
                 columns = it
                 prefs.columns = it
+            },
+            textSize = textSize,
+            onTextSizeChange = {
+                textSize = it
+                prefs.textSize = it
             },
             onOpenContacts = { openContactsApp(context) },
             onDismiss = { showSettings = false },
@@ -364,7 +371,13 @@ fun EmptyState(onOpenContacts: () -> Unit) {
 /** Text sizes and spacing for a given number of tiles per row. */
 data class TileStyle(val nameSize: TextUnit, val initialSize: TextUnit, val nameLines: Int, val gap: Dp)
 
-fun tileStyle(columns: Int): TileStyle = when (columns) {
+/** [textSize] is the user's contact-name size in percent; it scales only the names, not the initials. */
+fun tileStyle(columns: Int, textSize: Int): TileStyle {
+    val base = baseTileStyle(columns)
+    return base.copy(nameSize = base.nameSize * (textSize / 100f))
+}
+
+private fun baseTileStyle(columns: Int): TileStyle = when (columns) {
     2 -> TileStyle(24.sp, 72.sp, 2, 16.dp)
     3 -> TileStyle(20.sp, 52.sp, 2, 12.dp)
     4 -> TileStyle(17.sp, 40.sp, 2, 10.dp)
@@ -386,6 +399,7 @@ private fun LazyGridState.itemAt(point: Offset): LazyGridItemInfo? =
 fun FavoritesGrid(
     contacts: List<FavoriteContact>,
     columns: Int,
+    textSize: Int,
     editMode: Boolean,
     onMove: (from: Int, to: Int) -> Unit,
     onDragEnd: () -> Unit,
@@ -396,7 +410,7 @@ fun FavoritesGrid(
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     val currentOnMove by rememberUpdatedState(onMove)
     val currentOnDragEnd by rememberUpdatedState(onDragEnd)
-    val style = tileStyle(columns)
+    val style = tileStyle(columns, textSize)
 
     val dragModifier = if (!editMode) {
         Modifier
@@ -620,6 +634,8 @@ fun SettingsDialog(
     columns: Int,
     onAskBeforeCallChange: (Boolean) -> Unit,
     onColumnsChange: (Int) -> Unit,
+    textSize: Int,
+    onTextSizeChange: (Int) -> Unit,
     onOpenContacts: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -640,24 +656,23 @@ fun SettingsDialog(
                     Switch(checked = askBeforeCall, onCheckedChange = onAskBeforeCallChange)
                 }
                 Spacer(Modifier.height(20.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tiles per row", fontSize = 20.sp, modifier = Modifier.weight(1f))
-                    FilledTonalIconButton(
-                        onClick = { onColumnsChange(columns - 1) },
-                        enabled = columns > MIN_COLUMNS,
-                    ) { Text("−", fontSize = 26.sp) }
-                    Text(
-                        "$columns",
-                        modifier = Modifier.width(40.dp),
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                    )
-                    FilledTonalIconButton(
-                        onClick = { onColumnsChange(columns + 1) },
-                        enabled = columns < MAX_COLUMNS,
-                    ) { Text("+", fontSize = 26.sp) }
-                }
+                StepperRow(
+                    label = "Tiles per row",
+                    value = "$columns",
+                    canDecrease = columns > MIN_COLUMNS,
+                    canIncrease = columns < MAX_COLUMNS,
+                    onDecrease = { onColumnsChange(columns - 1) },
+                    onIncrease = { onColumnsChange(columns + 1) },
+                )
+                Spacer(Modifier.height(12.dp))
+                StepperRow(
+                    label = "Name text size",
+                    value = "$textSize%",
+                    canDecrease = textSize > MIN_TEXT_SIZE,
+                    canIncrease = textSize < MAX_TEXT_SIZE,
+                    onDecrease = { onTextSizeChange(textSize - TEXT_SIZE_STEP) },
+                    onIncrease = { onTextSizeChange(textSize + TEXT_SIZE_STEP) },
+                )
                 Spacer(Modifier.height(20.dp))
                 OutlinedButton(onClick = onOpenContacts, modifier = Modifier.fillMaxWidth()) {
                     Text("Choose favorites in Contacts")
@@ -665,6 +680,30 @@ fun SettingsDialog(
             }
         },
     )
+}
+
+/** A label with − value + buttons, used for the numeric settings. */
+@Composable
+fun StepperRow(
+    label: String,
+    value: String,
+    canDecrease: Boolean,
+    canIncrease: Boolean,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 20.sp, modifier = Modifier.weight(1f))
+        FilledTonalIconButton(onClick = onDecrease, enabled = canDecrease) { Text("−", fontSize = 26.sp) }
+        Text(
+            value,
+            modifier = Modifier.width(64.dp),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        FilledTonalIconButton(onClick = onIncrease, enabled = canIncrease) { Text("+", fontSize = 26.sp) }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

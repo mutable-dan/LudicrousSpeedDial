@@ -18,6 +18,7 @@ as round photo tiles in a grid. Tapping a tile places a call, optionally after a
 | Reorder | Pencil icon in the top bar → edit mode (gray rings) → long-press and drag a tile (yellow ring) → DONE. Order is saved. |
 | Ask before calling | On by default. Full-screen dialog with red NO / green YES buttons that fill the lower half of the screen with a 32dp gap. Toggle in Settings. |
 | Tiles per row | 2–8 (default 3), −/+ stepper in Settings. Text and initial sizes scale with the count (`tileStyle`); names drop to one line at 6+. |
+| Name text size | 80–150% in 10% steps (default 100%), −/+ stepper in Settings. Scales only the contact names under the tiles, on top of the per-column size; initials, top bar, Settings and the YES/NO screen are unaffected. Stacks with Android's system font size. |
 | Screen stays on | `FLAG_KEEP_SCREEN_ON` while the app is in the foreground. |
 | Auto refresh | Favorites reload every time the app comes back to the foreground. |
 | Placing calls | `TelecomManager.placeCall` if `CALL_PHONE` is granted, otherwise `ACTION_DIAL` sent to the default phone app (opens its dialer with the number filled in). |
@@ -78,6 +79,7 @@ lsd/
 | `order` | String (newline-separated lookup keys) | empty |
 | `ask_before_call` | Boolean | true |
 | `columns` | Int, clamped to 2–8 (`MIN_COLUMNS`/`MAX_COLUMNS`); older saved 1 → 2 | 3 (`DEFAULT_COLUMNS`) |
+| `text_size` | Int percent, clamped to 80–150 (`MIN_TEXT_SIZE`/`MAX_TEXT_SIZE`) | 100 (`DEFAULT_TEXT_SIZE`) |
 
 ### Placing calls (`placeCall`)
 - With `CALL_PHONE`: `TelecomManager.placeCall(tel:…)`. Telecom always uses the **current default phone app**.

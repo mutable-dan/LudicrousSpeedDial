@@ -11,6 +11,7 @@ Big round photo tiles for your favorite (starred) contacts. Tap a tile to call.
 - **Reorder:** tap the pencil icon, then hold a tile and drag it to a new spot. Tap DONE. The order is saved.
 - **Ask before calling** (on by default): full-screen confirmation with huge red NO / green YES buttons.
 - 2 to 8 tiles per row (3 by default), set with − / + in Settings.
+- Name text size from 80% to 150% (Settings), for the names under the tiles.
 - Screen stays on while the app is open.
 - Calls always go through your current default phone app, even with several dialer apps installed.
 - If you deny the "make phone calls" permission, tapping opens the dialer with the number filled in instead.
