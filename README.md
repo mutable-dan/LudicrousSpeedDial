@@ -4,7 +4,7 @@ Big round photo tiles for your favorite (starred) contacts. Tap a tile to call.
 
 <img src="docs/mockup-main-3-columns.png" alt="Main screen mockup: 3 tiles per row" width="300">
 
-*Mockup of the main screen with 3 tiles per row (character names as stand-in contacts).*
+*Mockup of the main screen with 3 tiles per row (cartoon characters as stand-in contacts).*
 
 ## Features
 - Shows only contacts you've **starred** in your phone's Contacts app, with their photo (or their initial on a colored circle).
