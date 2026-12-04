@@ -1,0 +1,30 @@
+# Build output
+build/
+*.apk
+*.aab
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Gradle and Kotlin caches
+.gradle/
+.kotlin/
+
+# Machine-specific: Android SDK path
+local.properties
+
+# Android Studio project files (regenerated on open)
+.idea/
+*.iml
+
+# Signing keys: never commit
+*.jks
+*.keystore
+
+# OS clutter
+.DS_Store
+Thumbs.db
+
+# Personal Claude Code files (shared skills in .claude/skills/ are committed)
+CLAUDE.local.md
+.claude/settings.local.json

@@ -1,0 +1,132 @@
+# Ludicrous Speed Dial (lsd) — Project Knowledge
+
+## What it is
+An Android app for calling people while driving. It shows the phone's **starred (favorite) contacts**
+as round photo tiles in a grid. Tapping a tile places a call, optionally after a full-screen
+**YES / NO** confirmation that guards against mis-dials.
+
+- App name (launcher label): **Ludicrous Speed Dial**
+- Build output / short name: **lsd** (`lsd-debug.apk`, `lsd-release.apk`)
+- Package / application ID: `com.example.lsd`
+- The name is a Spaceballs reference. It's fine for personal use; pick a non-franchise name before
+  publishing on the Play Store.
+
+## Features
+| Feature | Details |
+|---|---|
+| Favorites grid | Only contacts with `STARRED = 1` in Contacts. Round photo if available, otherwise the first initial on a muted colored circle; name below. |
+| Reorder | Pencil icon in the top bar → edit mode (gray rings) → long-press and drag a tile (yellow ring) → DONE. Order is saved. |
+| Ask before calling | On by default. Full-screen dialog with red NO / green YES buttons that fill the lower half of the screen with a 32dp gap. Toggle in Settings. |
+| Tiles per row | 2–8 (default 3), −/+ stepper in Settings. Text and initial sizes scale with the count (`tileStyle`); names drop to one line at 6+. |
+| Screen stays on | `FLAG_KEEP_SCREEN_ON` while the app is in the foreground. |
+| Auto refresh | Favorites reload every time the app comes back to the foreground. |
+| Placing calls | `TelecomManager.placeCall` if `CALL_PHONE` is granted, otherwise `ACTION_DIAL` sent to the default phone app (opens its dialer with the number filled in). |
+| Look | Dark blue-gray background, rounded "pill" top bar (title, pencil, gear), light-blue accent. |
+
+## Tech stack
+- Kotlin 2.1.0, Jetpack Compose (BOM 2024.12.01), Material 3, dark theme (colors are constants at the top of `MainActivity.kt`)
+- Android Gradle Plugin 8.7.3, Gradle 8.11.1, Java 17
+- `compileSdk` / `targetSdk` 35, `minSdk` 26 (Android 8.0)
+- No third-party libraries (no Coil, no reorder library); photos are decoded with `BitmapFactory`.
+- Build-only tooling: Android Lint (built into AGP) and ktlint 1.5.0 via the `org.jlleitschuh.gradle.ktlint` 12.1.2 Gradle plugin.
+
+## Source layout
+```
+lsd/
+├── settings.gradle.kts          rootProject.name = "lsd"
+├── build.gradle.kts             plugin versions
+├── .editorconfig                ktlint style (android_studio, 120 cols, @Composable names allowed)
+├── app/build.gradle.kts         SDK levels, dependencies, archivesName = "lsd"
+├── app/src/main/AndroidManifest.xml   permissions, label, launcher activity
+├── app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml   adaptive launcher icon
+├── app/src/main/res/drawable/ic_launcher_background.xml   starfield
+├── app/src/main/res/drawable/ic_launcher_foreground.xml   glossy ball + speed streaks + phone handset
+├── app/src/main/java/com/example/lsd/
+│   ├── Contacts.kt              FavoriteContact model, ContactsRepository, applySavedOrder, Prefs
+│   └── MainActivity.kt          all UI: permissions, top bar, grid, drag-reorder, confirm dialog, settings, placeCall
+└── docs/PROJECT.md              this file
+```
+
+## How it works
+
+### Loading favorites (`ContactsRepository.loadFavorites`)
+1. Query `ContactsContract.Contacts` with `STARRED = 1` for `_ID`, `LOOKUP_KEY`, display name, `HAS_PHONE_NUMBER`.
+2. For each contact, pick a number from `CommonDataKinds.Phone`, sorted by `IS_SUPER_PRIMARY DESC, IS_PRIMARY DESC`.
+   That means the number marked "default" in Contacts wins, otherwise the first one.
+3. Load the high-res photo with `Contacts.openContactPhotoInputStream`.
+4. Runs on `Dispatchers.IO`, triggered from `LifecycleResumeEffect`.
+
+### Saved order
+- Stored in SharedPreferences file `lsd`, key `order`: newline-separated **lookup keys**.
+- `applySavedOrder` sorts by saved position; contacts not in the list (newly starred) go at the end, alphabetically.
+- Saved on every drag end. Unstarred contacts drop out of the list the next time it's saved.
+
+### Drag-to-reorder (`FavoritesGrid`)
+- Hand-rolled on `LazyVerticalGrid` with `detectDragGesturesAfterLongPress`, active only in edit mode.
+- The dragged tile is drawn with `graphicsLayer` translation + `zIndex`; others use `animateItem()`.
+- When the finger's tile center is over another tile, the list is swapped and `dragOffset` is adjusted
+  by the difference in slot positions so the tile stays under the finger.
+- `requestScrollToItem` keeps the grid from jumping when the first visible item moves.
+- **Gotcha:** grid padding is applied with `Modifier.padding`, not `contentPadding`, so touch coordinates
+  and `visibleItemsInfo` offsets use the same origin. Don't switch to `contentPadding` without adjusting the hit test.
+- Not implemented: auto-scroll while dragging near the edge (only matters with more favorites than fit on screen).
+
+### Settings (`Prefs`)
+| Key | Type | Default |
+|---|---|---|
+| `order` | String (newline-separated lookup keys) | empty |
+| `ask_before_call` | Boolean | true |
+| `columns` | Int, clamped to 2–8 (`MIN_COLUMNS`/`MAX_COLUMNS`); older saved 1 → 2 | 3 (`DEFAULT_COLUMNS`) |
+
+### Placing calls (`placeCall`)
+- With `CALL_PHONE`: `TelecomManager.placeCall(tel:…)`. Telecom always uses the **current default phone app**.
+- Without it: `ACTION_DIAL` with `setPackage(telecom.defaultDialerPackage)`, then a plain `ACTION_DIAL` if that fails.
+- **Why not `ACTION_CALL`:** with several dialer apps installed, sending a plain `ACTION_CALL`/`ACTION_DIAL` and letting
+  Android pick an app opened an app info page after the default phone app was switched (third-party → Google Phone).
+  Reproduced with 3 dialer apps on Android 14: worked with the third-party dialer as default, failed after
+  reinstalling with Google Phone as default. The `placeCall` fix was confirmed on the device, both with and
+  without the YES/NO confirmation.
+
+### Permissions
+- `READ_CONTACTS` — required; without it the app shows a permission screen with "Allow" and "Open app settings".
+- `CALL_PHONE` — optional; without it calls go through the dialer (one extra tap).
+- `android.hardware.telephony` declared `required=false` so it installs on tablets too.
+
+## Building
+- Open the `lsd` folder in Android Studio and Run, or **Build > Build APK(s)** →
+  `app/build/outputs/apk/debug/lsd-debug.apk`.
+- The Gradle wrapper JAR is not checked in; Android Studio uses `gradle/wrapper/gradle-wrapper.properties`.
+  To build from the command line, run `gradle wrapper` once to generate `gradlew`.
+- Linting (Gradle tool window or command line):
+  - `lint` — Android Lint; build fails on errors. Report: `app/build/reports/lint-results-debug.html`.
+  - `ktlintCheck` — Kotlin style check; `ktlintFormat` auto-fixes what it can.
+- First built and tested on 2026-12-04: Android Studio on Linux, Android 14 phone (API 34).
+
+### Build setup gotchas
+- **Gradle JDK must be 17–23.** Gradle 8.11.1 can't run on JDK 25, and recent Android Studio releases bundle
+  JDK 25 (JetBrains Runtime). Set **Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK**
+  to JDK 17 or 21 (use **Download JDK…** if none is installed). The choice is stored per machine in
+  `.gradle/config.properties`, not in the repo. Upgrading to Gradle 9.1+ (with matching AGP/Kotlin) is the
+  alternative.
+- **`Could not determine the dependencies of task ':app:compileDebugJavaWithJavac'. > Cannot query the value of
+  this provider because it has no value available`** means the SDK platform for `compileSdk` (API 35) is
+  incomplete: `~/Android/Sdk/platforms/android-35/android.jar` is missing. **Clean Project** doesn't help.
+  A half-downloaded platform also doesn't show as installed in SDK Manager. Delete the folder and install
+  **Android 15.0 – API 35** in **Tools > SDK Manager > SDK Platforms**.
+- Only the `compileSdk` platform (API 35) is needed to build. Your phone's Android version doesn't matter as long
+  as it is at least `minSdk` (26). Emulator system images and the emulator are only needed for virtual devices.
+
+## Design decisions
+- **Phone screen, not Android Auto.** Android Auto only allows approved app categories (media,
+  messaging, navigation…), so a custom contact grid can't run on the car display. Use a dash mount.
+- **Starred contacts as the source of truth.** Favorites are managed in the stock Contacts app; the app
+  only stores the order.
+- **Edit mode for reordering.** Long-press drag is only active in edit mode, so a bump in the road can't
+  rearrange tiles, and tiles aren't tappable while editing.
+- **Confirmation on by default** to prevent mis-dials while driving.
+
+## Ideas / backlog
+- Auto-dismiss the YES/NO screen after ~10 seconds.
+- Pick which number to call for contacts with several numbers.
+- Auto-scroll during drag for long lists.
+- Theme the in-app text (e.g. confirm screen "Prepare for ludicrous speed — call Mom?").
