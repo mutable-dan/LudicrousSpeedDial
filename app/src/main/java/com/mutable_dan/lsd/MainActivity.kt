@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -47,20 +46,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -96,10 +92,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 // Colors: dark blue-gray background, teal "pill" top bar, light-blue accent.
-private val BackgroundColor = Color(0xFF1B2228)
-private val PillColor = Color(0xFF173B47)
-private val DialogColor = Color(0xFF26313A)
-private val AccentColor = Color(0xFF29B6F6)
+internal val BackgroundColor = Color(0xFF1B2228)
+internal val PillColor = Color(0xFF173B47)
+internal val DialogColor = Color(0xFF26313A)
+internal val AccentColor = Color(0xFF29B6F6)
 private val DragRingColor = Color(0xFFFFC107)
 private val EditRingColor = Color(0xFF90A4AE)
 
@@ -185,14 +181,7 @@ fun PermissionScreen(onAsk: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
-            onClick = {
-                context.startActivity(
-                    Intent(
-                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", context.packageName, null),
-                    ),
-                )
-            },
+            onClick = { openAppSettings(context) },
             modifier = Modifier.fillMaxWidth().height(64.dp),
         ) {
             Text("Open app settings", fontSize = 20.sp)
@@ -212,7 +201,8 @@ fun FavoritesScreen() {
     var contacts by remember { mutableStateOf<List<FavoriteContact>?>(null) }
     var reloadTick by remember { mutableIntStateOf(0) }
     var editMode by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
+    // Which settings page is open; null shows the favorites. Saveable so it survives rotation.
+    var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var pendingCall by remember { mutableStateOf<FavoriteContact?>(null) }
     var askBeforeCall by remember { mutableStateOf(prefs.askBeforeCall) }
     var columns by remember { mutableIntStateOf(prefs.columns) }
@@ -240,6 +230,30 @@ fun FavoritesScreen() {
         }
     }
 
+    val page = settingsPage
+    if (page != null) {
+        SettingsScreen(
+            page = page,
+            onPageChange = { settingsPage = it },
+            askBeforeCall = askBeforeCall,
+            onAskBeforeCallChange = {
+                askBeforeCall = it
+                prefs.askBeforeCall = it
+            },
+            columns = columns,
+            onColumnsChange = {
+                columns = it
+                prefs.columns = it
+            },
+            textSize = textSize,
+            onTextSizeChange = {
+                textSize = it
+                prefs.textSize = it
+            },
+        )
+        return
+    }
+
     Scaffold(
         containerColor = BackgroundColor,
         topBar = {
@@ -247,7 +261,7 @@ fun FavoritesScreen() {
                 editMode = editMode,
                 onEdit = { editMode = true },
                 onDone = { editMode = false },
-                onSettings = { showSettings = true },
+                onSettings = { settingsPage = SettingsPage.List },
                 onOpenDialer = { openDialer(context) },
             )
         },
@@ -280,28 +294,6 @@ fun FavoritesScreen() {
                 contact.number?.let { placeCall(context, it) }
             },
             onNo = { pendingCall = null },
-        )
-    }
-
-    if (showSettings) {
-        SettingsDialog(
-            askBeforeCall = askBeforeCall,
-            columns = columns,
-            onAskBeforeCallChange = {
-                askBeforeCall = it
-                prefs.askBeforeCall = it
-            },
-            onColumnsChange = {
-                columns = it
-                prefs.columns = it
-            },
-            textSize = textSize,
-            onTextSizeChange = {
-                textSize = it
-                prefs.textSize = it
-            },
-            onOpenContacts = { openContactsApp(context) },
-            onDismiss = { showSettings = false },
         )
     }
 }
@@ -634,88 +626,6 @@ fun BigButton(label: String, color: Color, modifier: Modifier, onClick: () -> Un
 }
 
 // ---------------------------------------------------------------------------------------------
-// Settings
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-fun SettingsDialog(
-    askBeforeCall: Boolean,
-    columns: Int,
-    onAskBeforeCallChange: (Boolean) -> Unit,
-    onColumnsChange: (Int) -> Unit,
-    textSize: Int,
-    onTextSizeChange: (Int) -> Unit,
-    onOpenContacts: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close", fontSize = 20.sp) } },
-        title = { Text("Settings") },
-        text = {
-            Column {
-                Row(
-                    Modifier.fillMaxWidth().clickable { onAskBeforeCallChange(!askBeforeCall) },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Ask before calling", fontSize = 20.sp)
-                        Text("Shows big YES / NO buttons", fontSize = 14.sp, color = Color.Gray)
-                    }
-                    Switch(checked = askBeforeCall, onCheckedChange = onAskBeforeCallChange)
-                }
-                Spacer(Modifier.height(20.dp))
-                StepperRow(
-                    label = "Tiles per row",
-                    value = "$columns",
-                    canDecrease = columns > MIN_COLUMNS,
-                    canIncrease = columns < MAX_COLUMNS,
-                    onDecrease = { onColumnsChange(columns - 1) },
-                    onIncrease = { onColumnsChange(columns + 1) },
-                )
-                Spacer(Modifier.height(12.dp))
-                StepperRow(
-                    label = "Name text size",
-                    value = "$textSize%",
-                    canDecrease = textSize > MIN_TEXT_SIZE,
-                    canIncrease = textSize < MAX_TEXT_SIZE,
-                    onDecrease = { onTextSizeChange(textSize - TEXT_SIZE_STEP) },
-                    onIncrease = { onTextSizeChange(textSize + TEXT_SIZE_STEP) },
-                )
-                Spacer(Modifier.height(20.dp))
-                OutlinedButton(onClick = onOpenContacts, modifier = Modifier.fillMaxWidth()) {
-                    Text("Choose favorites in Contacts")
-                }
-            }
-        },
-    )
-}
-
-/** A label with − value + buttons, used for the numeric settings. */
-@Composable
-fun StepperRow(
-    label: String,
-    value: String,
-    canDecrease: Boolean,
-    canIncrease: Boolean,
-    onDecrease: () -> Unit,
-    onIncrease: () -> Unit,
-) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 20.sp, modifier = Modifier.weight(1f))
-        FilledTonalIconButton(onClick = onDecrease, enabled = canDecrease) { Text("−", fontSize = 26.sp) }
-        Text(
-            value,
-            modifier = Modifier.width(64.dp),
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        FilledTonalIconButton(onClick = onIncrease, enabled = canIncrease) { Text("+", fontSize = 26.sp) }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------------------------
 
@@ -771,6 +681,20 @@ private fun startDialIntent(context: Context, dial: Intent): Boolean {
         true
     } catch (e: Exception) {
         false
+    }
+}
+
+/** Opens this app's page in the system Settings, where permissions can be changed. */
+fun openAppSettings(context: Context) {
+    try {
+        context.startActivity(
+            Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+            ),
+        )
+    } catch (e: Exception) {
+        Toast.makeText(context, "Couldn't open app settings", Toast.LENGTH_SHORT).show()
     }
 }
 
