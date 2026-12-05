@@ -164,6 +164,9 @@ LudicrousSpeedDial/
   manual-only workflow can't test a change to the build itself before it's merged. The `pull_request` trigger runs the
   workflow file from the PR branch.
 - Same JDK and Gradle setup as the release workflow: keep the two in step.
+- Action versions (both workflows): `actions/checkout@v7`, `actions/setup-java@v6`, `actions/upload-artifact@v7`,
+  `gradle/actions/setup-gradle@v5`. **Stay on setup-gradle v5:** v6 moved its caching into a closed-source
+  component under Gradle's Terms of Use (decided 2026-12-05). v5 is the last fully MIT-licensed version.
 
 ### Releases (GitHub Actions)
 - `.github/workflows/release.yml`, manual only: **Actions > Release > Run workflow**, enter a version like `1.1`.
