@@ -1,3 +1,6 @@
+import java.time.LocalDate
+import java.time.ZoneOffset
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -20,7 +23,7 @@ val gitDescribe: String = try {
 }
 
 // Date only (UTC), so BuildConfig changes at most once a day instead of on every build.
-val buildDate: String = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString()
+val buildDate: String = LocalDate.now(ZoneOffset.UTC).toString()
 
 android {
     namespace = "com.mutable_dan.lsd"
