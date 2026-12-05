@@ -4,7 +4,7 @@ Big round photo tiles for your favorite (starred) contacts. Tap a tile to call.
 
 <img src="docs/mockup-main-3-columns.png" alt="Main screen mockup: 3 tiles per row" width="300">
 
-*Mockup of the main screen with 3 tiles per row (cartoon characters as stand-in contacts).*
+*Mockup of the main screen with 3 tiles per row.*
 
 ## Why this exists
 The Google Phone app used to have a nice favorites screen: a large grid of contacts, one tap to call
