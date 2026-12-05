@@ -7,14 +7,14 @@ Big round photo tiles for your favorite (starred) contacts. Tap a tile to call.
 *Mockup of the main screen with 3 tiles per row (cartoon characters as stand-in contacts).*
 
 ## Why this exists
-The Google Phone app used to have a great favorites screen: a big grid of faces, one tap to call
+The Google Phone app used to have a nice favorites screen: a large grid of contacts, one tap to call
 the people you actually call. Then Google "redesigned" it. Favorites got crammed into a single
-cramped row, and most of the screen went to call history, a list of numbers you've already dealt
-with and will rarely tap again. The thing people use most got the least space, and the thing they
+row, and you had to scroll horizontally to find a contact. Most of the screen went to call
+history that rarely needs to be looked at. The thing people use most got the least space, and the thing they
 use least got the most.
 
-Nobody who calls their family from a car would have shipped that. So this app brings the grid back:
-your favorites, big, on one screen, with nothing else in the way.
+I tried third-party dialers. While some were good, they did not handle caller ID or STIR/SHAKEN, and had problems putting calls on hold, switching between calls, and merging them.
+This app brings the grid back: your favorites, big, on one screen, with nothing else in the way, and it places calls through your default phone app.
 
 ## Features
 - Shows only contacts you've **starred** in your phone's Contacts app, with their photo (or their initial on a colored circle).
