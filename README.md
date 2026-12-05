@@ -88,3 +88,6 @@ Only install APKs from this repository's Releases page or your own build.
    (`adb` comes with Android Studio, in the Android SDK's `platform-tools` folder.)
 
 See [docs/PROJECT.md](docs/PROJECT.md) for how the app is put together.
+
+## License
+Licensed under the [GNU General Public License v3.0](LICENSE).
