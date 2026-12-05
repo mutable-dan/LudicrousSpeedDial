@@ -28,16 +28,42 @@ This app brings the grid back: your favorites, big, on one screen, with nothing 
 - If you deny the "make phone calls" permission, tapping opens the dialer with the number filled in instead.
 - For a contact with several numbers, the number marked as default in Contacts is used (otherwise the first one).
 
-## Build and install
+## Privacy
+This app collects no data. It has no internet permission, no ads, no analytics and no tracking.
+Your contacts are read on your phone only to show the tiles, and nothing leaves the device.
+
+## Build
 1. Install Android Studio (free): https://developer.android.com/studio
 2. Unzip this folder and choose **File > Open** in Android Studio, then pick the `lsd` folder.
    Let it finish "Gradle sync" (it downloads what it needs the first time).
-3. On your phone: Settings > About phone > tap **Build number** 7 times to turn on Developer options,
-   then Settings > System > Developer options > turn on **USB debugging**.
-4. Connect the phone by USB, pick it in the device list at the top of Android Studio, and press the green Run button.
-5. The first time it opens, allow **Contacts** and **Phone** access.
+3. Build the installable file: **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
+   The file is `app/build/outputs/apk/debug/lsd-debug.apk`.
 
-To build an installable file instead: **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
-The file is `app/build/outputs/apk/debug/lsd-debug.apk`.
+## Install
+Pick one of the two ways below. The first time the app opens, allow **Contacts** and **Phone** access.
+
+### The easy way: copy the APK to your phone
+1. Get `lsd-debug.apk` into the phone's **Download** folder, either way works:
+   - **With a messaging app.** Send the file to yourself with any app that can send files. I use Telegram:
+     send it to **Saved Messages** from Telegram on your computer. Then on the phone, save it to the
+     phone's storage (in Telegram: tap the file's **⋮** menu > **Save to Downloads**).
+   - **With a USB cable.** Connect the phone to the computer with a USB data cable (some cables only charge).
+     On the phone, tap the USB notification and choose **File transfer**. The phone's storage shows up on
+     the computer as a drive. Copy the APK into its **Download** folder.
+2. Open your file manager app (for example **Files**), go to **Downloads**, and tap `lsd-debug.apk`.
+3. Android asks you to allow installing apps from the file manager.
+   Turn on **Allow from this source**, go back, and tap **Install**.
+4. If Google Play Protect warns about an unknown app, tap **More details > Install anyway**.
+
+### The hard way: USB and ADB
+1. On your phone: Settings > About phone > tap **Build number** 7 times to turn on Developer options,
+   then Settings > System > Developer options > turn on **USB debugging**.
+2. Connect the phone by USB and accept the "Allow USB debugging?" prompt on the phone.
+3. Either pick the phone in the device list at the top of Android Studio and press the green Run button,
+   or install the built APK from a terminal:
+   ```
+   adb install -r app/build/outputs/apk/debug/lsd-debug.apk
+   ```
+   (`adb` comes with Android Studio, in the Android SDK's `platform-tools` folder.)
 
 See [docs/PROJECT.md](docs/PROJECT.md) for how the app is put together.
