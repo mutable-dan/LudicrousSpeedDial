@@ -21,8 +21,10 @@ This app brings the grid back: your favorites, big, on one screen, with nothing 
 - **Reorder:** tap the pencil icon, then hold a tile and drag it to a new spot. Tap DONE. The order is saved.
 - **Open dialer** button at the top opens your phone app's number pad, for calling someone who isn't a favorite.
 - **Ask before calling** (on by default): full-screen confirmation with huge red NO / green YES buttons.
-- 2 to 8 tiles per row (3 by default), set with − / + in Settings.
-- Name text size from 80% to 150% (Settings), for the names under the tiles.
+- 2 to 8 tiles per row (3 by default), set with − / + in Settings > Display.
+- Name text size from 70% to 150% (Settings > Display), for the names under the tiles.
+- **Settings** (gear icon) has three pages: **Display**, **Privacy and security**, and **About** (version,
+  build details and a link to this repository).
 - Screen stays on while the app is open.
 - Calls always go through your current default phone app, even with several dialer apps installed.
 - If you deny the "make phone calls" permission, tapping opens the dialer with the number filled in instead.

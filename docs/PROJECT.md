@@ -16,12 +16,13 @@ as round photo tiles in a grid. Tapping a tile places a call, optionally after a
 |---|---|
 | Favorites grid | Only contacts with `STARRED = 1` in Contacts. Round photo if available, otherwise the first initial on a muted colored circle; name below. |
 | Reorder | Pencil icon in the top bar → edit mode (gray rings) → long-press and drag a tile (yellow ring) → DONE. Order is saved. |
-| Ask before calling | On by default. Full-screen dialog with red NO / green YES buttons that fill the space below the name and number, with a 32dp gap. The photo is hidden in landscape. Toggle in Settings. |
-| Tiles per row | 2–8 (default 3), −/+ stepper in Settings. Text and initial sizes scale with the count (`tileStyle`); names drop to one line at 6+. |
-| Name text size | 80–150% in 10% steps (default 100%), −/+ stepper in Settings. Scales only the contact names under the tiles, on top of the per-column size; initials, top bar, Settings and the YES/NO screen are unaffected. Stacks with Android's system font size. |
+| Ask before calling | On by default. Full-screen dialog with red NO / green YES buttons that fill the space below the name and number, with a 32dp gap. The photo is hidden in landscape. Toggle in Settings > Display. |
+| Tiles per row | 2–8 (default 3), −/+ stepper in Settings > Display. Text and initial sizes scale with the count (`tileStyle`); names drop to one line at 6+. |
+| Name text size | 70–150% in 10% steps (default 100%), −/+ stepper in Settings > Display. Scales only the contact names under the tiles, on top of the per-column size; initials, top bar, Settings and the YES/NO screen are unaffected. Stacks with Android's system font size. |
 | Screen stays on | `FLAG_KEEP_SCREEN_ON` while the app is in the foreground. |
 | Auto refresh | Favorites reload every time the app comes back to the foreground. |
-| Empty state | No starred contacts → "No favorites yet" with an **Open Contacts** button. Settings also has "Choose favorites in Contacts". |
+| Empty state | No starred contacts → "No favorites yet" with an **Open Contacts** button. Settings > Display also has "Choose favorites in Contacts". |
+| Settings | Gear in the top bar → full-screen Settings list (Telegram-style rows: colored icon, title, subtitle, `>`): **Display** (tiles per row, name text size, ask before calling, choose favorites), **Privacy and security** (the README's privacy points, what each permission is for, **Open app permissions** button), **About** (icon, name, version, build details, GitHub link). The back arrow and the system Back gesture go page → list → favorites. |
 | No number | Contacts without a phone number show a gray name; tapping shows a toast instead of calling. |
 | Placing calls | `TelecomManager.placeCall` if `CALL_PHONE` is granted, otherwise `ACTION_DIAL` sent to the default phone app (opens its dialer with the number filled in). |
 | Open dialer | Button on the left of the top bar (hidden in edit mode). Sends a plain `ACTION_DIAL` to the default phone app (empty number pad); no permission needed. |
@@ -53,7 +54,8 @@ LudicrousSpeedDial/
 ├── app/src/main/res/drawable/ic_launcher_foreground.xml   glossy ball + speed streaks + phone handset
 ├── app/src/main/java/com/mutable_dan/lsd/
 │   ├── Contacts.kt              FavoriteContact model, ContactsRepository, applySavedOrder, Prefs
-│   └── MainActivity.kt          all UI: permissions, top bar, grid, drag-reorder, confirm dialog, settings, placeCall, openDialer
+│   ├── MainActivity.kt          main UI: permissions, top bar, grid, drag-reorder, confirm dialog, placeCall, openDialer, openAppSettings
+│   └── Settings.kt              settings screens: list, Display, Privacy and security, About; StepperRow
 ├── docs/PROJECT.md              this file
 └── docs/mockup-main-3-columns.png   main-screen mockup shown in the README
 ```
@@ -88,7 +90,21 @@ LudicrousSpeedDial/
 | `order` | String (newline-separated lookup keys) | empty |
 | `ask_before_call` | Boolean | true |
 | `columns` | Int, clamped to 2–8 (`MIN_COLUMNS`/`MAX_COLUMNS`); older saved 1 → 2 | 3 (`DEFAULT_COLUMNS`) |
-| `text_size` | Int percent, clamped to 80–150 (`MIN_TEXT_SIZE`/`MAX_TEXT_SIZE`) | 100 (`DEFAULT_TEXT_SIZE`) |
+| `text_size` | Int percent, clamped to 70–150 (`MIN_TEXT_SIZE`/`MAX_TEXT_SIZE`) | 100 (`DEFAULT_TEXT_SIZE`) |
+
+### Settings screens (`Settings.kt`)
+- No navigation library. `FavoritesScreen` holds `settingsPage: SettingsPage?` (`List`, `Display`, `Privacy`, `About`;
+  null = favorites) in `rememberSaveable`, so the open page survives rotation. When it's set, `SettingsScreen` is shown
+  instead of the favorites `Scaffold`; the favorites state stays in `FavoritesScreen`, so going back doesn't reload it.
+- `BackHandler` makes the system Back gesture do the same as the `←` in the top bar: page → list → favorites.
+- Setting changes are saved to `Prefs` right away, as before.
+- The privacy text is written out in `PrivacyPage`: keep it in step with the README's Privacy section and the manifest.
+- About reads `BuildConfig`: `VERSION_NAME`, `VERSION_CODE`, `BUILD_TYPE`, `APPLICATION_ID`, plus two custom fields set in
+  `app/build.gradle.kts`: `GIT_COMMIT` (`git describe --always --dirty`, so a commit hash or nearest tag, `-dirty` with
+  uncommitted changes, `unknown` without git) and `BUILD_DATE` (UTC date, day precision so `BuildConfig` isn't
+  regenerated on every build). The app icon is drawn from the two adaptive-icon layer drawables, because
+  `painterResource` can't load the adaptive `mipmap/ic_launcher`.
+- The GitHub link opens the browser with `ACTION_VIEW`; this needs no internet permission.
 
 ### Placing calls and opening the dialer (`placeCall`, `openDialer`)
 - With `CALL_PHONE`: `TelecomManager.placeCall(tel:…)`. Telecom always uses the **current default phone app**.
@@ -118,6 +134,7 @@ LudicrousSpeedDial/
 - Linting (Gradle tool window or command line):
   - `lint` — Android Lint; build fails on errors. Report: `app/build/reports/lint-results-debug.html`.
   - `ktlintCheck` — Kotlin style check; `ktlintFormat` auto-fixes what it can.
+- `buildFeatures.buildConfig = true` for the About screen's `BuildConfig` fields (see Settings screens).
 - Version: `versionName` / `versionCode` come from the Gradle properties `appVersionName` / `appVersionCode`
   (`-P…` on the command line). Local builds without them are `1.0` / `1`.
 - First built and tested on 2026-12-04: Android Studio on Linux, Android 14 phone (API 34).

@@ -79,7 +79,7 @@ const val MAX_COLUMNS = 8
 const val DEFAULT_COLUMNS = 3
 
 /** Contact-name text size, in percent of the normal size. */
-const val MIN_TEXT_SIZE = 80
+const val MIN_TEXT_SIZE = 70
 const val MAX_TEXT_SIZE = 150
 const val DEFAULT_TEXT_SIZE = 100
 const val TEXT_SIZE_STEP = 10

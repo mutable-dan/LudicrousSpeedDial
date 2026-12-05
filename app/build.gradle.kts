@@ -10,6 +10,18 @@ base {
     archivesName.set("lsd")
 }
 
+// Shown on the About screen. "git describe --dirty" gives the commit (or the nearest tag), with "-dirty"
+// when there are uncommitted changes; "unknown" when built without git (for example from a ZIP download).
+val gitDescribe: String = try {
+    providers.exec { commandLine("git", "describe", "--always", "--dirty") }
+        .standardOutput.asText.get().trim()
+} catch (e: Exception) {
+    "unknown"
+}
+
+// Date only (UTC), so BuildConfig changes at most once a day instead of on every build.
+val buildDate: String = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString()
+
 android {
     namespace = "com.mutable_dan.lsd"
     compileSdk = 35
@@ -21,6 +33,8 @@ android {
         // The release workflow passes -PappVersionCode / -PappVersionName; local builds use 1 / "1.0".
         versionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 1
         versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0"
+        buildConfigField("String", "GIT_COMMIT", "\"$gitDescribe\"")
+        buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")
     }
 
     // Shared, non-secret debug key (password "android"), so local and GitHub builds install over each other.
@@ -45,6 +59,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     lint {
         abortOnError = true
