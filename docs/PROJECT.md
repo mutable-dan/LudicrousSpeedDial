@@ -42,7 +42,7 @@ LudicrousSpeedDial/
 ├── build.gradle.kts             plugin versions
 ├── gradle.properties            JVM args, AndroidX, non-transitive R class
 ├── gradle/wrapper/gradle-wrapper.properties   Gradle 8.11.1
-├── LICENSE                      GNU GPL v3.0
+├── LICENSE                      GPL-3.0 text (GitHub template); project is GPL-3.0-or-later
 ├── .editorconfig                ktlint style (android_studio, 120 cols, @Composable names allowed, trailing commas, package-name rule off)
 ├── .gitignore                   build output, caches, local.properties, signing keys, personal Claude files
 ├── .claude/skills/sync-docs/SKILL.md   the /sync-docs docs check
@@ -204,8 +204,10 @@ LudicrousSpeedDial/
 - **Edit mode for reordering.** Long-press drag is only active in edit mode, so a bump in the road can't
   rearrange tiles, and tiles aren't tappable while editing.
 - **Confirmation on by default** to prevent mis-dials while driving.
-- **GPL-3.0 license** (added 2026-12-05 from GitHub's template). Copyleft: anyone who distributes a modified
-  version must release its source under GPL-3.0 too.
+- **GPL-3.0-or-later license** (added 2026-12-05; `LICENSE` is GitHub's GPL-3.0 template, unedited; the
+  "or later" choice and the `Copyright (C) 2026 mutable-dan` line are in the README). Copyleft: anyone who
+  distributes the app, modified or not, must give the people they distribute it to the matching source under
+  GPL-3.0-or-later.
 
 ## Ideas / backlog
 - Auto-dismiss the YES/NO screen after ~10 seconds.

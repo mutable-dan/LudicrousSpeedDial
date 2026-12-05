@@ -90,4 +90,7 @@ Only install APKs from this repository's Releases page or your own build.
 See [docs/PROJECT.md](docs/PROJECT.md) for how the app is put together.
 
 ## License
-Licensed under the [GNU General Public License v3.0](LICENSE).
+Copyright (C) 2026 mutable-dan
+
+Licensed under the [GNU General Public License](LICENSE), version 3 or (at your option) any later version
+(`GPL-3.0-or-later`).
