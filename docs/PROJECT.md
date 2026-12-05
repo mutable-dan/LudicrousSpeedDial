@@ -45,6 +45,7 @@ LudicrousSpeedDial/
 ├── .editorconfig                ktlint style (android_studio, 120 cols, @Composable names allowed, trailing commas, package-name rule off)
 ├── .gitignore                   build output, caches, local.properties, signing keys, personal Claude files
 ├── .claude/skills/sync-docs/SKILL.md   the /sync-docs docs check
+├── .github/workflows/build.yml     test build on pull requests (or by hand): lint, build, APK as a run artifact
 ├── .github/workflows/release.yml   manual GitHub Actions release: lint, build, publish APK
 ├── app/build.gradle.kts         SDK levels, dependencies, archivesName = "lsd", version from -P properties, debug signing
 ├── app/debug.keystore           shared, non-secret debug signing key (committed on purpose)
@@ -152,6 +153,17 @@ LudicrousSpeedDial/
   to a private release key stored as a GitHub secret. Changing keys means one uninstall for everyone.
 - **Don't regenerate it:** a new key breaks updates for every existing install.
 - Builds signed before this (with `~/.android/debug.keystore`) must be uninstalled once.
+
+### Test builds (GitHub Actions)
+- `.github/workflows/build.yml` runs on every pull request into `main`, and by hand from **Actions > Build > Run
+  workflow** (choose a branch). It runs `gradle ktlintCheck lint assembleDebug`, so a broken PR shows a failed check
+  before it's merged. No tag, no release.
+- The APK is attached to the run as the `lsd-debug` artifact (kept 14 days; downloading needs a GitHub login).
+  On failure the ktlint and Android Lint reports are attached instead.
+- **Why a separate workflow:** GitHub only offers "Run workflow" for workflows already on the default branch, so a
+  manual-only workflow can't test a change to the build itself before it's merged. The `pull_request` trigger runs the
+  workflow file from the PR branch.
+- Same JDK and Gradle setup as the release workflow: keep the two in step.
 
 ### Releases (GitHub Actions)
 - `.github/workflows/release.yml`, manual only: **Actions > Release > Run workflow**, enter a version like `1.1`.
