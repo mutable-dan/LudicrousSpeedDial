@@ -248,6 +248,7 @@ fun FavoritesScreen() {
                 onEdit = { editMode = true },
                 onDone = { editMode = false },
                 onSettings = { showSettings = true },
+                onOpenDialer = { openDialer(context) },
             )
         },
     ) { inner ->
@@ -305,9 +306,15 @@ fun FavoritesScreen() {
     }
 }
 
-/** Rounded "pill" top bar: title on the left, actions on the right. */
+/** Rounded "pill" top bar: Open dialer button (or edit-mode hint) on the left, actions on the right. */
 @Composable
-fun TopPill(editMode: Boolean, onEdit: () -> Unit, onDone: () -> Unit, onSettings: () -> Unit) {
+fun TopPill(
+    editMode: Boolean,
+    onEdit: () -> Unit,
+    onDone: () -> Unit,
+    onSettings: () -> Unit,
+    onOpenDialer: () -> Unit,
+) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -318,20 +325,24 @@ fun TopPill(editMode: Boolean, onEdit: () -> Unit, onDone: () -> Unit, onSetting
         color = PillColor,
     ) {
         Row(
-            Modifier.fillMaxSize().padding(start = 20.dp, end = 8.dp),
+            Modifier.fillMaxSize().padding(start = if (editMode) 20.dp else 8.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                if (editMode) "Hold & drag to move" else "Favorites",
-                modifier = Modifier.weight(1f),
-                fontSize = 20.sp,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
             if (editMode) {
+                Text(
+                    "Hold & drag to move",
+                    modifier = Modifier.weight(1f),
+                    fontSize = 20.sp,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Button(onClick = onDone) { Text("DONE", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
             } else {
+                Button(onClick = onOpenDialer) {
+                    Text("Open dialer", fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                Spacer(Modifier.weight(1f))
                 IconButton(onClick = onEdit) {
                     Icon(Icons.Filled.Edit, contentDescription = "Change order", tint = Color.White)
                 }
@@ -730,20 +741,38 @@ fun placeCall(context: Context, number: String) {
         }
     }
 
-    val dial = Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    val defaultDialer = telecom?.defaultDialerPackage
+    if (!startDialIntent(context, Intent(Intent.ACTION_DIAL, uri))) {
+        Toast.makeText(context, "Couldn't start the call", Toast.LENGTH_LONG).show()
+    }
+}
+
+/** Opens the default phone app's dialer with an empty number pad. Needs no permission. */
+fun openDialer(context: Context) {
+    if (!startDialIntent(context, Intent(Intent.ACTION_DIAL))) {
+        Toast.makeText(context, "Couldn't open the dialer", Toast.LENGTH_SHORT).show()
+    }
+}
+
+/**
+ * Sends an ACTION_DIAL intent to the default phone app first, so it doesn't land on the wrong app when
+ * several dialers are installed; falls back to letting the system choose. Returns false if nothing started.
+ */
+private fun startDialIntent(context: Context, dial: Intent): Boolean {
+    dial.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val defaultDialer = context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
     if (defaultDialer != null) {
         try {
             context.startActivity(Intent(dial).setPackage(defaultDialer))
-            return
+            return true
         } catch (e: ActivityNotFoundException) {
             // Fall through to letting the system choose.
         }
     }
-    try {
+    return try {
         context.startActivity(dial)
+        true
     } catch (e: Exception) {
-        Toast.makeText(context, "Couldn't start the call", Toast.LENGTH_LONG).show()
+        false
     }
 }
 

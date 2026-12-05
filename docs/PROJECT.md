@@ -22,7 +22,8 @@ as round photo tiles in a grid. Tapping a tile places a call, optionally after a
 | Screen stays on | `FLAG_KEEP_SCREEN_ON` while the app is in the foreground. |
 | Auto refresh | Favorites reload every time the app comes back to the foreground. |
 | Placing calls | `TelecomManager.placeCall` if `CALL_PHONE` is granted, otherwise `ACTION_DIAL` sent to the default phone app (opens its dialer with the number filled in). |
-| Look | Dark blue-gray background, rounded "pill" top bar (title, pencil, gear), light-blue accent. |
+| Open dialer | Button on the left of the top bar (hidden in edit mode). Sends a plain `ACTION_DIAL` to the default phone app (empty number pad); no permission needed. |
+| Look | Dark blue-gray background, rounded "pill" top bar (Open dialer button, pencil, gear), light-blue accent. |
 
 ## Tech stack
 - Kotlin 2.1.0, Jetpack Compose (BOM 2024.12.01), Material 3, dark theme (colors are constants at the top of `MainActivity.kt`)
@@ -44,7 +45,7 @@ lsd/
 ├── app/src/main/res/drawable/ic_launcher_foreground.xml   glossy ball + speed streaks + phone handset
 ├── app/src/main/java/com/example/lsd/
 │   ├── Contacts.kt              FavoriteContact model, ContactsRepository, applySavedOrder, Prefs
-│   └── MainActivity.kt          all UI: permissions, top bar, grid, drag-reorder, confirm dialog, settings, placeCall
+│   └── MainActivity.kt          all UI: permissions, top bar, grid, drag-reorder, confirm dialog, settings, placeCall, openDialer
 ├── docs/PROJECT.md              this file
 └── docs/mockup-main-3-columns.png   main-screen mockup shown in the README
 ```
