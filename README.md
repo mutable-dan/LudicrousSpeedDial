@@ -24,7 +24,7 @@ This app brings the grid back: your favorites, big, on one screen, with nothing 
 - 2 to 8 tiles per row (3 by default), set with − / + in Settings > Display.
 - Name text size from 70% to 150% (Settings > Display), for the names under the tiles.
 - **Settings** (gear icon) has three pages: **Display**, **Privacy and security**, and **About** (version,
-  build details and a link to this repository).
+  build details, a link to this repository and the license).
 - Screen stays on while the app is open.
 - Calls always go through your current default phone app, even with several dialer apps installed.
 - If you deny the "make phone calls" permission, tapping opens the dialer with the number filled in instead.

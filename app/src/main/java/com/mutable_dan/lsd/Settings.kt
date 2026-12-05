@@ -219,7 +219,7 @@ private fun SettingsListPage(onOpen: (SettingsPage) -> Unit) {
             "No data collected, permissions",
         ) { onOpen(SettingsPage.Privacy) }
         CardDivider(start = 80)
-        SettingsListItem(Icons.Filled.Info, AboutIconColor, "About", "Version, build, GitHub") {
+        SettingsListItem(Icons.Filled.Info, AboutIconColor, "About", "Version, build, license") {
             onOpen(SettingsPage.About)
         }
     }
@@ -426,6 +426,20 @@ private fun AboutPage() {
                 Text(GITHUB_URL.removePrefix("https://"), fontSize = 15.sp, color = AccentColor)
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = SubtleTextColor)
+        }
+    }
+
+    SectionLabel("License")
+    SettingsCard {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Text("GPL-3.0-or-later", fontSize = 20.sp, color = Color.White)
+            Text("Copyright (C) 2026 mutable-dan", fontSize = 15.sp, color = SubtleTextColor)
+            Text(
+                "Free software, with no warranty. You can share and change it under the GPL; " +
+                    "see LICENSE on GitHub.",
+                fontSize = 15.sp,
+                color = SubtleTextColor,
+            )
         }
     }
 }
