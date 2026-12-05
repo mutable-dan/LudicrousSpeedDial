@@ -10,12 +10,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
 /** One starred contact shown as a tile. [key] is the contact's lookup key, used to remember the order. */
-data class FavoriteContact(
-    val key: String,
-    val name: String,
-    val number: String?,
-    val photo: ImageBitmap?,
-)
+data class FavoriteContact(val key: String, val name: String, val number: String?, val photo: ImageBitmap?)
 
 object ContactsRepository {
 
@@ -75,7 +70,7 @@ object ContactsRepository {
 fun applySavedOrder(contacts: List<FavoriteContact>, savedOrder: List<String>): List<FavoriteContact> {
     val position = savedOrder.withIndex().associate { it.value to it.index }
     return contacts.sortedWith(
-        compareBy<FavoriteContact>({ position[it.key] ?: Int.MAX_VALUE }, { it.name.lowercase() })
+        compareBy<FavoriteContact>({ position[it.key] ?: Int.MAX_VALUE }, { it.name.lowercase() }),
     )
 }
 
