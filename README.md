@@ -8,7 +8,7 @@ Big round photo tiles for your favorite (starred) contacts. Tap a tile to call.
 
 ## Why this exists
 The Google Phone app used to have a nice favorites screen: a large grid of contacts, one tap to call
-the people. Then Google "redesigned" it. Favorites got crammed into a single
+starred contacts (favorites). Then Google "redesigned" it. Favorites got crammed into a single
 row, and you had to scroll horizontally to find a contact. Most of the screen went to call
 history that rarely needs to be looked at. The thing people use most got the least space, and the thing they
 use least got the most.
