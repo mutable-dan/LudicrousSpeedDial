@@ -57,8 +57,7 @@ LudicrousSpeedDial/
 │   ├── MainActivity.kt          main UI: permissions, top bar, grid, drag-reorder, confirm dialog, placeCall, openDialer, openAppSettings
 │   └── Settings.kt              settings screens: list, Display, Privacy and security, About; StepperRow
 ├── docs/PROJECT.md              this file
-├── docs/mockup-main-3-columns.png   main-screen mockup shown in the README
-└── docs/mockups/               settings-screen mockups (mockup-settings-*.png) and the Python/Pillow script that draws them
+└── docs/mockup-main-3-columns.png   main-screen mockup shown in the README
 ```
 
 ## How it works
