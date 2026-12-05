@@ -82,9 +82,10 @@ lsd/
 | `columns` | Int, clamped to 2–8 (`MIN_COLUMNS`/`MAX_COLUMNS`); older saved 1 → 2 | 3 (`DEFAULT_COLUMNS`) |
 | `text_size` | Int percent, clamped to 80–150 (`MIN_TEXT_SIZE`/`MAX_TEXT_SIZE`) | 100 (`DEFAULT_TEXT_SIZE`) |
 
-### Placing calls (`placeCall`)
+### Placing calls and opening the dialer (`placeCall`, `openDialer`)
 - With `CALL_PHONE`: `TelecomManager.placeCall(tel:…)`. Telecom always uses the **current default phone app**.
-- Without it: `ACTION_DIAL` with `setPackage(telecom.defaultDialerPackage)`, then a plain `ACTION_DIAL` if that fails.
+- Without it: `ACTION_DIAL` with `setPackage(telecom.defaultDialerPackage)`, then a plain `ACTION_DIAL` if that fails
+  (`startDialIntent`). `openDialer` uses the same path with no number (empty number pad).
 - **Why not `ACTION_CALL`:** with several dialer apps installed, sending a plain `ACTION_CALL`/`ACTION_DIAL` and letting
   Android pick an app opened an app info page after the default phone app was switched (third-party → Google Phone).
   Reproduced with 3 dialer apps on Android 14: worked with the third-party dialer as default, failed after

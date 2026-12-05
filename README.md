@@ -19,6 +19,7 @@ This app brings the grid back: your favorites, big, on one screen, with nothing 
 ## Features
 - Shows only contacts you've **starred** in your phone's Contacts app, with their photo (or their initial on a colored circle).
 - **Reorder:** tap the pencil icon, then hold a tile and drag it to a new spot. Tap DONE. The order is saved.
+- **Open dialer** button at the top opens your phone app's number pad, for calling someone who isn't a favorite.
 - **Ask before calling** (on by default): full-screen confirmation with huge red NO / green YES buttons.
 - 2 to 8 tiles per row (3 by default), set with − / + in Settings.
 - Name text size from 80% to 150% (Settings), for the names under the tiles.
