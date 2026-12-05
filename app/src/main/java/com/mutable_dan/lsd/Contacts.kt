@@ -62,7 +62,8 @@ object ContactsRepository {
 
     private fun loadPhoto(cr: ContentResolver, contactId: Long): ImageBitmap? = try {
         val uri = ContentUris.withAppendedId(Contacts.CONTENT_URI, contactId)
-        Contacts.openContactPhotoInputStream(cr, uri, /* preferHighres = */ true)?.use { stream ->
+        // true = prefer the high-res photo
+        Contacts.openContactPhotoInputStream(cr, uri, true)?.use { stream ->
             BitmapFactory.decodeStream(stream)?.asImageBitmap()
         }
     } catch (e: Exception) {

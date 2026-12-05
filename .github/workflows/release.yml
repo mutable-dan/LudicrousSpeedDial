@@ -49,7 +49,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lint-report
-          path: app/build/reports/lint-results-debug.html
+          path: |
+            app/build/reports/ktlint/
+            app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
 
       # versionCode must go up with every release for one to update another; the run number always does.
       - name: Build APK

@@ -41,7 +41,7 @@ LudicrousSpeedDial/
 ├── build.gradle.kts             plugin versions
 ├── gradle.properties            JVM args, AndroidX, non-transitive R class
 ├── gradle/wrapper/gradle-wrapper.properties   Gradle 8.11.1
-├── .editorconfig                ktlint style (android_studio, 120 cols, @Composable names allowed)
+├── .editorconfig                ktlint style (android_studio, 120 cols, @Composable names allowed, trailing commas, package-name rule off)
 ├── .gitignore                   build output, caches, local.properties, signing keys, personal Claude files
 ├── .claude/skills/sync-docs/SKILL.md   the /sync-docs docs check
 ├── .github/workflows/release.yml   manual GitHub Actions release: lint, build, publish APK
@@ -140,7 +140,7 @@ LudicrousSpeedDial/
 - `.github/workflows/release.yml`, manual only: **Actions > Release > Run workflow**, enter a version like `1.1`.
   Nothing runs on push.
 - Steps: check the version format and that tag `v<version>` doesn't exist → `gradle ktlintCheck lint` (failure
-  stops the release and uploads the lint report as a run artifact) → `gradle assembleDebug` with
+  stops the release and uploads the ktlint and Android Lint reports as a run artifact) → `gradle assembleDebug` with
   `-PappVersionName=<version> -PappVersionCode=<run number>` → `gh release create v<version>` with
   `lsd-<version>.apk` attached and auto-generated notes. Anyone can download release files, no login needed.
 - `versionCode` is the workflow run number, so it always goes up (needed for one release to update another).

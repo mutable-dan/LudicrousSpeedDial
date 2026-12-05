@@ -398,13 +398,12 @@ private fun baseTileStyle(columns: Int): TileStyle = when (columns) {
     else -> TileStyle(11.sp, 20.sp, 1, 4.dp)
 }
 
-private fun LazyGridState.itemAt(point: Offset): LazyGridItemInfo? =
-    layoutInfo.visibleItemsInfo.firstOrNull {
-        point.x >= it.offset.x &&
-            point.x <= it.offset.x + it.size.width &&
-            point.y >= it.offset.y &&
-            point.y <= it.offset.y + it.size.height
-    }
+private fun LazyGridState.itemAt(point: Offset): LazyGridItemInfo? = layoutInfo.visibleItemsInfo.firstOrNull {
+    point.x >= it.offset.x &&
+        point.x <= it.offset.x + it.size.width &&
+        point.y >= it.offset.y &&
+        point.y <= it.offset.y + it.size.height
+}
 
 @Composable
 fun FavoritesGrid(
@@ -564,8 +563,7 @@ private val AVATAR_COLORS = listOf(
     Color(0xFF8D6E63),
 )
 
-private fun initial(name: String): String =
-    name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
+private fun initial(name: String): String = name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
 
 @Composable
 fun Avatar(contact: FavoriteContact, modifier: Modifier, initialsSize: TextUnit) {
