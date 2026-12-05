@@ -1,4 +1,4 @@
-package com.example.lsd
+package com.mutable_dan.lsd
 
 import android.content.ContentResolver
 import android.content.ContentUris

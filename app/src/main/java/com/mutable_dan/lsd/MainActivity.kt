@@ -1,4 +1,4 @@
-package com.example.lsd
+package com.mutable_dan.lsd
 
 import android.Manifest
 import android.annotation.SuppressLint

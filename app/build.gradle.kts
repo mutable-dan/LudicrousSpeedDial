@@ -11,11 +11,11 @@ base {
 }
 
 android {
-    namespace = "com.example.lsd"
+    namespace = "com.mutable_dan.lsd"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.lsd"
+        applicationId = "com.mutable_dan.lsd"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

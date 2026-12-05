@@ -7,7 +7,7 @@ as round photo tiles in a grid. Tapping a tile places a call, optionally after a
 
 - App name (launcher label): **Ludicrous Speed Dial**
 - Build output / short name: **lsd** (`lsd-debug.apk`, `lsd-release.apk`)
-- Package / application ID: `com.example.lsd`
+- Package / application ID: `com.mutable_dan.lsd`
 - The name is a Spaceballs reference. It's fine for personal use; pick a non-franchise name before
   publishing on the Play Store.
 
@@ -43,7 +43,7 @@ lsd/
 ├── app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml   adaptive launcher icon
 ├── app/src/main/res/drawable/ic_launcher_background.xml   starfield
 ├── app/src/main/res/drawable/ic_launcher_foreground.xml   glossy ball + speed streaks + phone handset
-├── app/src/main/java/com/example/lsd/
+├── app/src/main/java/com/mutable_dan/lsd/
 │   ├── Contacts.kt              FavoriteContact model, ContactsRepository, applySavedOrder, Prefs
 │   └── MainActivity.kt          all UI: permissions, top bar, grid, drag-reorder, confirm dialog, settings, placeCall, openDialer
 ├── docs/PROJECT.md              this file
