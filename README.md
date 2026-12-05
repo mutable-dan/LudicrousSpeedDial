@@ -27,6 +27,8 @@ This app brings the grid back: your favorites, big, on one screen, with nothing 
 - Calls always go through your current default phone app, even with several dialer apps installed.
 - If you deny the "make phone calls" permission, tapping opens the dialer with the number filled in instead.
 - For a contact with several numbers, the number marked as default in Contacts is used (otherwise the first one).
+- No favorites yet? The app shows an **Open Contacts** button so you can star some. Settings has the same shortcut.
+- Contacts without a phone number are shown with a gray name; tapping one just says so.
 
 ## Privacy
 This app collects no data. It has no internet permission, no ads, no analytics and no tracking.
@@ -34,7 +36,8 @@ Your contacts are read on your phone only to show the tiles, and nothing leaves 
 
 ## Build
 1. Install Android Studio (free): https://developer.android.com/studio
-2. Unzip this folder and choose **File > Open** in Android Studio, then pick the `lsd` folder.
+2. Get the code: clone this repository, or on GitHub choose **Code > Download ZIP** and unzip it.
+   In Android Studio choose **File > Open** and pick the `LudicrousSpeedDial` folder.
    Let it finish "Gradle sync" (it downloads what it needs the first time).
 3. Build the installable file: **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
    The file is `app/build/outputs/apk/debug/lsd-debug.apk`.

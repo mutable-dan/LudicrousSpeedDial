@@ -16,11 +16,13 @@ as round photo tiles in a grid. Tapping a tile places a call, optionally after a
 |---|---|
 | Favorites grid | Only contacts with `STARRED = 1` in Contacts. Round photo if available, otherwise the first initial on a muted colored circle; name below. |
 | Reorder | Pencil icon in the top bar → edit mode (gray rings) → long-press and drag a tile (yellow ring) → DONE. Order is saved. |
-| Ask before calling | On by default. Full-screen dialog with red NO / green YES buttons that fill the lower half of the screen with a 32dp gap. Toggle in Settings. |
+| Ask before calling | On by default. Full-screen dialog with red NO / green YES buttons that fill the space below the name and number, with a 32dp gap. The photo is hidden in landscape. Toggle in Settings. |
 | Tiles per row | 2–8 (default 3), −/+ stepper in Settings. Text and initial sizes scale with the count (`tileStyle`); names drop to one line at 6+. |
 | Name text size | 80–150% in 10% steps (default 100%), −/+ stepper in Settings. Scales only the contact names under the tiles, on top of the per-column size; initials, top bar, Settings and the YES/NO screen are unaffected. Stacks with Android's system font size. |
 | Screen stays on | `FLAG_KEEP_SCREEN_ON` while the app is in the foreground. |
 | Auto refresh | Favorites reload every time the app comes back to the foreground. |
+| Empty state | No starred contacts → "No favorites yet" with an **Open Contacts** button. Settings also has "Choose favorites in Contacts". |
+| No number | Contacts without a phone number show a gray name; tapping shows a toast instead of calling. |
 | Placing calls | `TelecomManager.placeCall` if `CALL_PHONE` is granted, otherwise `ACTION_DIAL` sent to the default phone app (opens its dialer with the number filled in). |
 | Open dialer | Button on the left of the top bar (hidden in edit mode). Sends a plain `ACTION_DIAL` to the default phone app (empty number pad); no permission needed. |
 | Look | Dark blue-gray background, rounded "pill" top bar (Open dialer button, pencil, gear), light-blue accent. |
@@ -34,10 +36,14 @@ as round photo tiles in a grid. Tapping a tile places a call, optionally after a
 
 ## Source layout
 ```
-lsd/
+LudicrousSpeedDial/
 ├── settings.gradle.kts          rootProject.name = "lsd"
 ├── build.gradle.kts             plugin versions
+├── gradle.properties            JVM args, AndroidX, non-transitive R class
+├── gradle/wrapper/gradle-wrapper.properties   Gradle 8.11.1
 ├── .editorconfig                ktlint style (android_studio, 120 cols, @Composable names allowed)
+├── .gitignore                   build output, caches, local.properties, signing keys, personal Claude files
+├── .claude/skills/sync-docs/SKILL.md   the /sync-docs docs check
 ├── app/build.gradle.kts         SDK levels, dependencies, archivesName = "lsd"
 ├── app/src/main/AndroidManifest.xml   permissions, label, launcher activity
 ├── app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml   adaptive launcher icon
@@ -84,8 +90,9 @@ lsd/
 
 ### Placing calls and opening the dialer (`placeCall`, `openDialer`)
 - With `CALL_PHONE`: `TelecomManager.placeCall(tel:…)`. Telecom always uses the **current default phone app**.
-- Without it: `ACTION_DIAL` with `setPackage(telecom.defaultDialerPackage)`, then a plain `ACTION_DIAL` if that fails
-  (`startDialIntent`). `openDialer` uses the same path with no number (empty number pad).
+- Without it, or if `placeCall` throws: `ACTION_DIAL` with `setPackage(telecom.defaultDialerPackage)`, then a plain
+  `ACTION_DIAL` if that fails (`startDialIntent`); a toast if nothing starts. `openDialer` uses the same path with
+  no number (empty number pad).
 - **Why not `ACTION_CALL`:** with several dialer apps installed, sending a plain `ACTION_CALL`/`ACTION_DIAL` and letting
   Android pick an app opened an app info page after the default phone app was switched (third-party → Google Phone).
   Reproduced with 3 dialer apps on Android 14: worked with the third-party dialer as default, failed after
@@ -93,13 +100,17 @@ lsd/
   without the YES/NO confirmation.
 
 ### Permissions
-- `READ_CONTACTS` — required; without it the app shows a permission screen with "Allow" and "Open app settings".
+- `READ_CONTACTS` — required; without it the app shows a permission screen with "Allow access" and "Open app settings".
+  Both permissions are requested together on first launch.
 - `CALL_PHONE` — optional; without it calls go through the dialer (one extra tap).
 - `android.hardware.telephony` declared `required=false` so it installs on tablets too.
+- **No `INTERNET` permission**, and no analytics or ad libraries. This is what backs the README's
+  "collects no data" statement: keep it that way, or update the README's Privacy section.
 
 ## Building
-- Open the `lsd` folder in Android Studio and Run, or **Build > Build APK(s)** →
-  `app/build/outputs/apk/debug/lsd-debug.apk`.
+- Open the repository folder in Android Studio and Run, or **Build > Build APK(s)** →
+  `app/build/outputs/apk/debug/lsd-debug.apk`. The README covers installing the APK
+  (copy to the phone via Telegram or USB file transfer, or `adb install`).
 - The Gradle wrapper JAR is not checked in; Android Studio uses `gradle/wrapper/gradle-wrapper.properties`.
   To build from the command line, run `gradle wrapper` once to generate `gradlew`.
 - Linting (Gradle tool window or command line):
