@@ -5,7 +5,7 @@ description: Check docs/PROJECT.md and README.md against the current code and pr
 
 Bring the docs in line with the code. The code is the source of truth.
 
-1. Read `app/src/main/java/com/mutable_dan/lsd/*.kt`, `app/src/main/AndroidManifest.xml`, `app/build.gradle.kts`, `build.gradle.kts` and `gradle/wrapper/gradle-wrapper.properties`.
+1. Read `app/src/main/java/com/mutable_dan/lsd/*.kt`, `app/src/main/AndroidManifest.xml`, `app/build.gradle.kts`, `build.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties` and `.github/workflows/release.yml`.
 2. Read `docs/PROJECT.md` and `README.md`.
 3. Check each of these against the code and list every mismatch:
    - Features table and the README feature list

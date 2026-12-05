@@ -18,8 +18,16 @@ android {
         applicationId = "com.mutable_dan.lsd"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // The release workflow passes -PappVersionCode / -PappVersionName; local builds use 1 / "1.0".
+        versionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0"
+    }
+
+    // Shared, non-secret debug key (password "android"), so local and GitHub builds install over each other.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+        }
     }
 
     buildTypes {

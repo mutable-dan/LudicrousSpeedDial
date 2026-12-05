@@ -43,17 +43,33 @@ Your contacts are read on your phone only to show the tiles, and nothing leaves 
    The file is `app/build/outputs/apk/debug/lsd-debug.apk`.
 
 ## Install
-Pick one of the two ways below. The first time the app opens, allow **Contacts** and **Phone** access.
+Get the APK one of two ways:
+- **Download it:** the latest `lsd-<version>.apk` is on the
+  [Releases page](https://github.com/mutable-dan/LudicrousSpeedDial/releases/latest). No building needed.
+- **Build it yourself:** see [Build](#build) above.
+
+Then install it one of the two ways below. The first time the app opens, allow **Contacts** and **Phone** access.
+
+New versions install over the old one and keep your tile order and Settings, whether you downloaded them or
+built them yourself. If the phone says the app can't be installed or "conflicts with an existing package", the
+installed copy was signed with a different key (a build from before December 2026, or someone else's).
+Uninstall it first; this resets the tile order and Settings.
+
+**About the signing key:** every build, including the downloads, is a debug build signed with
+`app/debug.keystore`, which is checked into this repository on purpose. It is **not a secret** (its password
+is `android`), so anyone could sign an APK that your phone would accept as an update to this app.
+Only install APKs from this repository's Releases page or your own build.
 
 ### The easy way: copy the APK to your phone
-1. Get `lsd-debug.apk` into the phone's **Download** folder, either way works:
+1. Get the APK into the phone's **Download** folder, any of these works:
+   - **Download it on the phone.** Open the Releases page in the phone's browser and tap the `.apk` file.
    - **With a messaging app.** Send the file to yourself with any app that can send files. I use Telegram:
      send it to **Saved Messages** from Telegram on your computer. Then on the phone, save it to the
      phone's storage (in Telegram: tap the file's **⋮** menu > **Save to Downloads**).
    - **With a USB cable.** Connect the phone to the computer with a USB data cable (some cables only charge).
      On the phone, tap the USB notification and choose **File transfer**. The phone's storage shows up on
      the computer as a drive. Copy the APK into its **Download** folder.
-2. Open your file manager app (for example **Files**), go to **Downloads**, and tap `lsd-debug.apk`.
+2. Open your file manager app (for example **Files**), go to **Downloads**, and tap the APK.
 3. Android asks you to allow installing apps from the file manager.
    Turn on **Allow from this source**, go back, and tap **Install**.
 4. If Google Play Protect warns about an unknown app, tap **More details > Install anyway**.
@@ -63,7 +79,7 @@ Pick one of the two ways below. The first time the app opens, allow **Contacts**
    then Settings > System > Developer options > turn on **USB debugging**.
 2. Connect the phone by USB and accept the "Allow USB debugging?" prompt on the phone.
 3. Either pick the phone in the device list at the top of Android Studio and press the green Run button,
-   or install the built APK from a terminal:
+   or install an APK from a terminal (your own build, or a downloaded `lsd-<version>.apk`):
    ```
    adb install -r app/build/outputs/apk/debug/lsd-debug.apk
    ```

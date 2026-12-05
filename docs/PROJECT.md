@@ -44,7 +44,9 @@ LudicrousSpeedDial/
 ├── .editorconfig                ktlint style (android_studio, 120 cols, @Composable names allowed)
 ├── .gitignore                   build output, caches, local.properties, signing keys, personal Claude files
 ├── .claude/skills/sync-docs/SKILL.md   the /sync-docs docs check
-├── app/build.gradle.kts         SDK levels, dependencies, archivesName = "lsd"
+├── .github/workflows/release.yml   manual GitHub Actions release: lint, build, publish APK
+├── app/build.gradle.kts         SDK levels, dependencies, archivesName = "lsd", version from -P properties, debug signing
+├── app/debug.keystore           shared, non-secret debug signing key (committed on purpose)
 ├── app/src/main/AndroidManifest.xml   permissions, label, launcher activity
 ├── app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml   adaptive launcher icon
 ├── app/src/main/res/drawable/ic_launcher_background.xml   starfield
@@ -116,7 +118,36 @@ LudicrousSpeedDial/
 - Linting (Gradle tool window or command line):
   - `lint` — Android Lint; build fails on errors. Report: `app/build/reports/lint-results-debug.html`.
   - `ktlintCheck` — Kotlin style check; `ktlintFormat` auto-fixes what it can.
+- Version: `versionName` / `versionCode` come from the Gradle properties `appVersionName` / `appVersionCode`
+  (`-P…` on the command line). Local builds without them are `1.0` / `1`.
 - First built and tested on 2026-12-04: Android Studio on Linux, Android 14 phone (API 34).
+
+### Signing
+- Debug builds (local and GitHub) sign with `app/debug.keystore`, set in `signingConfigs.debug` in
+  `app/build.gradle.kts`. It is committed on purpose; `.gitignore` blocks `*.keystore` / `*.jks` except this file.
+- Alias `androiddebugkey`, store and key password `android` (Android's debug defaults), PKCS12, RSA 2048,
+  valid 10000 days. Created 2026-12-05 with `keytool`. SHA-256:
+  `AB:CA:DD:1A:4E:2F:3D:2A:A3:6B:FC:40:D6:76:BF:CF:B9:86:EB:39:B0:D4:6B:FE:C8:5E:49:B4:37:64:8B:7D`
+- **Why:** each machine (and each GitHub Actions run) otherwise generates its own debug key, and Android won't
+  install an APK over one signed with a different key. One shared key makes every build an update.
+- **Not a secret:** anyone can sign an APK that installs as an update to this app (and gets its Contacts/Phone
+  permissions). Fine for personal use; the README says so. Before wider distribution or the Play Store, switch
+  to a private release key stored as a GitHub secret. Changing keys means one uninstall for everyone.
+- **Don't regenerate it:** a new key breaks updates for every existing install.
+- Builds signed before this (with `~/.android/debug.keystore`) must be uninstalled once.
+
+### Releases (GitHub Actions)
+- `.github/workflows/release.yml`, manual only: **Actions > Release > Run workflow**, enter a version like `1.1`.
+  Nothing runs on push.
+- Steps: check the version format and that tag `v<version>` doesn't exist → `gradle ktlintCheck lint` (failure
+  stops the release and uploads the lint report as a run artifact) → `gradle assembleDebug` with
+  `-PappVersionName=<version> -PappVersionCode=<run number>` → `gh release create v<version>` with
+  `lsd-<version>.apk` attached and auto-generated notes. Anyone can download release files, no login needed.
+- `versionCode` is the workflow run number, so it always goes up (needed for one release to update another).
+- Installs Gradle 8.11.1 with `gradle/actions/setup-gradle` because `gradlew` isn't checked in. Keep it in step
+  with `gradle-wrapper.properties`. JDK 17 (Temurin); the runner's preinstalled Android SDK is used.
+- **Debug-signed with the shared project key** (see Signing below), so releases and local builds install over
+  each other.
 
 ### Build setup gotchas
 - **Gradle JDK must be 17–23.** Gradle 8.11.1 can't run on JDK 25, and recent Android Studio releases bundle

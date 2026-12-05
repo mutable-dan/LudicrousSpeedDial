@@ -20,6 +20,8 @@ local.properties
 # Signing keys: never commit
 *.jks
 *.keystore
+# ...except the shared, non-secret debug key (see docs/PROJECT.md)
+!app/debug.keystore
 
 # OS clutter
 .DS_Store
