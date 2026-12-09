@@ -25,7 +25,8 @@ This app brings the grid back: your favorites, big, on one screen, with nothing 
 - Name text size from 70% to 150% (Settings > Display), for the names under the tiles.
 - **Settings** (gear icon) has three pages: **Display**, **Privacy and security**, and **About** (version,
   build details, a link to this repository and the license).
-- Screen stays on while the app is open.
+- Opens instantly, even after Android has closed it in the background.
+- **Keep screen on** (on by default, Settings > Display): the screen stays on while the app is open. Turn it off to let the phone sleep as usual.
 - Calls always go through your current default phone app, even with several dialer apps installed.
 - If you deny the "make phone calls" permission, tapping opens the dialer with the number filled in instead.
 - For a contact with several numbers, the number marked as default in Contacts is used (otherwise the first one).
@@ -34,7 +35,9 @@ This app brings the grid back: your favorites, big, on one screen, with nothing 
 
 ## Privacy
 This app collects no data. It has no internet permission, no ads, no analytics and no tracking.
-Your contacts are read on your phone only to show the tiles, and nothing leaves the device.
+Your contacts are read on your phone only to show the tiles, and nothing leaves the device. So the grid opens
+instantly, a copy of your favorites (names, numbers, small photos) is kept in the app's private cache; it isn't
+included in backups and is deleted with the app's data.
 
 ## Build
 1. Install Android Studio (free): https://developer.android.com/studio

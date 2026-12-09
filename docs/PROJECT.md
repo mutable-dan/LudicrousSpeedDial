@@ -19,10 +19,10 @@ as round photo tiles in a grid. Tapping a tile places a call, optionally after a
 | Ask before calling | On by default. Full-screen dialog with red NO / green YES buttons that fill the space below the name and number, with a 32dp gap. The photo is hidden in landscape. Toggle in Settings > Display. |
 | Tiles per row | 2–8 (default 3), −/+ stepper in Settings > Display. Text and initial sizes scale with the count (`tileStyle`); names drop to one line at 6+. |
 | Name text size | 70–150% in 10% steps (default 100%), −/+ stepper in Settings > Display. Scales only the contact names under the tiles, on top of the per-column size; initials, top bar, Settings and the YES/NO screen are unaffected. Stacks with Android's system font size. |
-| Screen stays on | `FLAG_KEEP_SCREEN_ON` while the app is in the foreground. |
-| Auto refresh | Favorites reload every time the app comes back to the foreground. |
+| Keep screen on | Setting (Display page), on by default. While on, `View.keepScreenOn` keeps the screen awake while the app is visible; off lets the phone sleep on its normal timeout. |
+| Fast start / auto refresh | Cold start shows a saved copy of the grid instantly, then checks Contacts in the background. Every return to the foreground runs a cheap change check and reloads only if favorites changed. |
 | Empty state | No starred contacts → "No favorites yet" with an **Open Contacts** button. Settings > Display also has "Choose favorites in Contacts". |
-| Settings | Gear in the top bar → full-screen Settings list (Telegram-style rows: colored icon, title, subtitle, `>`): **Display** (tiles per row, name text size, ask before calling, choose favorites), **Privacy and security** (the README's privacy points, what each permission is for, **Open app permissions** button), **About** (icon, name, version, build details, GitHub link, License card: GPL-3.0-or-later, copyright, no-warranty and where-to-find-it lines, plain text so forks keep the GPL's "Appropriate Legal Notices"). The back arrow and the system Back gesture go page → list → favorites. |
+| Settings | Gear in the top bar → full-screen Settings list (Telegram-style rows: colored icon, title, subtitle, `>`): **Display** (tiles per row, name text size, ask before calling, keep screen on, choose favorites), **Privacy and security** (the README's privacy points, what each permission is for, **Open app permissions** button), **About** (icon, name, version, build details, GitHub link, License card: GPL-3.0-or-later, copyright, no-warranty and where-to-find-it lines, plain text so forks keep the GPL's "Appropriate Legal Notices"). The back arrow and the system Back gesture go page → list → favorites. |
 | No number | Contacts without a phone number show a gray name; tapping shows a toast instead of calling. |
 | Placing calls | `TelecomManager.placeCall` if `CALL_PHONE` is granted, otherwise `ACTION_DIAL` sent to the default phone app (opens its dialer with the number filled in). |
 | Open dialer | Button on the left of the top bar (hidden in edit mode). Sends a plain `ACTION_DIAL` to the default phone app (empty number pad); no permission needed. |
@@ -55,9 +55,10 @@ LudicrousSpeedDial/
 ├── app/src/main/res/drawable/ic_launcher_background.xml   starfield
 ├── app/src/main/res/drawable/ic_launcher_foreground.xml   glossy ball + speed streaks + phone handset
 ├── app/src/main/java/com/mutable_dan/lsd/
-│   ├── Contacts.kt              FavoriteContact model, ContactsRepository, applySavedOrder, Prefs
+│   ├── Contacts.kt              FavoriteContact model, ContactsRepository (load, fingerprint), tilePhotoPx, applySavedOrder, Prefs
+│   ├── FavoritesCache.kt        saved copy of the last loaded favorites for instant cold starts
 │   ├── MainActivity.kt          main UI: permissions, top bar, grid, drag-reorder, confirm dialog, placeCall, openDialer, openAppSettings
-│   └── Settings.kt              settings screens: list, Display, Privacy and security, About; StepperRow
+│   └── Settings.kt              settings screens: list, Display, Privacy and security, About; StepperRow, SwitchRow
 ├── docs/PROJECT.md              this file
 └── docs/mockup-main-3-columns.png   main-screen mockup shown in the README
 ```
@@ -66,10 +67,33 @@ LudicrousSpeedDial/
 
 ### Loading favorites (`ContactsRepository.loadFavorites`)
 1. Query `ContactsContract.Contacts` with `STARRED = 1` for `_ID`, `LOOKUP_KEY`, display name, `HAS_PHONE_NUMBER`.
-2. For each contact, pick a number from `CommonDataKinds.Phone`, sorted by `IS_SUPER_PRIMARY DESC, IS_PRIMARY DESC`.
-   That means the number marked "default" in Contacts wins, otherwise the first one.
-3. Load the high-res photo with `Contacts.openContactPhotoInputStream`.
-4. Runs on `Dispatchers.IO`, triggered from `LifecycleResumeEffect`.
+2. Pick every contact's number in **one** `CommonDataKinds.Phone` query (`CONTACT_ID IN (…)`), sorted by
+   `CONTACT_ID, IS_SUPER_PRIMARY DESC, IS_PRIMARY DESC, _ID`; the first row per contact wins. That means the number
+   marked "default" in Contacts wins, otherwise primary, otherwise the first one added.
+3. Load the high-res photo with `Contacts.openContactPhotoInputStream`, decoded with the largest power-of-two
+   `inSampleSize` that keeps the short side ≥ the tile width (`tilePhotoPx` = screen width ÷ tiles per row). Never
+   smaller than the tile, so no visible quality loss, but far fewer pixels than a full-size decode.
+4. Runs on `Dispatchers.IO`, triggered from `LifecycleResumeEffect` and when the needed photo size changes.
+
+### When it reloads (`FavoritesScreen`)
+- **Fingerprint:** `ContactsRepository.fingerprint` is one cheap query of the starred contacts' `_ID`s and
+  `CONTACT_LAST_UPDATED_TIMESTAMP` (count, id hash, newest timestamp). Starring, unstarring, or editing a name,
+  number or photo changes it.
+- On every resume the fingerprint is compared with the one the grid was loaded for. Same fingerprint and photos big
+  enough → no reload. Otherwise a full load runs while the current grid stays on screen.
+- Photos are reloaded when `tilePhotoPx` grows (fewer tiles per row, or rotating to landscape); until then the smaller
+  photos are shown slightly soft.
+- **Cold start** (Android closed the app in the background, or after rotation): `FavoritesCache.read` shows the saved
+  copy at once, then the fingerprint check above decides whether to reload. The spinner only shows on the very first
+  run or after the cache was cleared.
+
+### Saved copy (`FavoritesCache`)
+- `cacheDir/favorites/`: `index.json` (fingerprint, photo size, and each contact's key, name, number, photo file) plus
+  `p<N>.jpg` photos at tile size (JPEG 90). Written after every full load to `favorites.tmp/`, then swapped in, so a
+  half-written copy is never read. Unreadable or missing → normal load.
+- Why the cache folder: private to the app, **excluded from Android's cloud backup**, deleted with the app's data, and
+  the system may clear it when storage runs low (that only costs one slower start). The Privacy page and README say so.
+- Order isn't stored here: `applySavedOrder` with the `order` pref is applied after reading, as after a load.
 
 ### Saved order
 - Stored in SharedPreferences file `lsd`, key `order`: newline-separated **lookup keys**.
@@ -91,6 +115,7 @@ LudicrousSpeedDial/
 |---|---|---|
 | `order` | String (newline-separated lookup keys) | empty |
 | `ask_before_call` | Boolean | true |
+| `keep_screen_on` | Boolean | true |
 | `columns` | Int, clamped to 2–8 (`MIN_COLUMNS`/`MAX_COLUMNS`); older saved 1 → 2 | 3 (`DEFAULT_COLUMNS`) |
 | `text_size` | Int percent, clamped to 70–150 (`MIN_TEXT_SIZE`/`MAX_TEXT_SIZE`) | 100 (`DEFAULT_TEXT_SIZE`) |
 
