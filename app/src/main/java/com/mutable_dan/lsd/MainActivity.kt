@@ -11,7 +11,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -58,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -76,6 +76,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,8 +103,6 @@ private val EditRingColor = Color(0xFF90A4AE)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Keep the screen on while the app is open (useful in a dash mount).
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -207,16 +206,48 @@ fun FavoritesScreen() {
     var askBeforeCall by remember { mutableStateOf(prefs.askBeforeCall) }
     var columns by remember { mutableIntStateOf(prefs.columns) }
     var textSize by remember { mutableIntStateOf(prefs.textSize) }
+    var keepScreenOn by remember { mutableStateOf(prefs.keepScreenOn) }
 
-    // Reload every time the app comes to the foreground, so newly starred contacts show up.
+    // Keep the screen on while the app is visible (useful in a dash mount), if the setting is on.
+    // View.keepScreenOn only applies while this window is showing, so the phone sleeps normally elsewhere.
+    val view = LocalView.current
+    DisposableEffect(keepScreenOn) {
+        view.keepScreenOn = keepScreenOn
+        onDispose { view.keepScreenOn = false }
+    }
+
+    // What the grid currently shows was loaded for this fingerprint, with photos this many pixels wide.
+    var shownFingerprint by remember { mutableStateOf<String?>(null) }
+    var shownPhotoPx by remember { mutableIntStateOf(0) }
+    val neededPhotoPx = tilePhotoPx(context, columns)
+
+    // Check for changes every time the app comes to the foreground, so newly starred contacts show up.
     LifecycleResumeEffect(Unit) {
         reloadTick++
         onPauseOrDispose { }
     }
-    LaunchedEffect(reloadTick) {
+    LaunchedEffect(reloadTick, neededPhotoPx) {
         if (reloadTick == 0) return@LaunchedEffect
-        val loaded = withContext(Dispatchers.IO) { ContactsRepository.loadFavorites(context) }
+        // Cold start: show the saved copy right away, then check it below.
+        if (contacts == null) {
+            withContext(Dispatchers.IO) { FavoritesCache.read(context) }?.let { cached ->
+                contacts = applySavedOrder(cached.contacts, prefs.order)
+                shownFingerprint = cached.fingerprint
+                shownPhotoPx = cached.photoPx
+            }
+        }
+        // Reload only if the favorites changed, or the photos are now too small for the tiles.
+        val fingerprint = withContext(Dispatchers.IO) { ContactsRepository.fingerprint(context) }
+        if (contacts != null && fingerprint == shownFingerprint && shownPhotoPx >= neededPhotoPx) {
+            return@LaunchedEffect
+        }
+        val loaded = withContext(Dispatchers.IO) { ContactsRepository.loadFavorites(context, neededPhotoPx) }
         contacts = applySavedOrder(loaded, prefs.order)
+        shownFingerprint = fingerprint
+        shownPhotoPx = neededPhotoPx
+        withContext(Dispatchers.IO) {
+            FavoritesCache.write(context, CachedFavorites(fingerprint, neededPhotoPx, loaded))
+        }
     }
 
     fun onTileTap(contact: FavoriteContact) {
@@ -249,6 +280,11 @@ fun FavoritesScreen() {
             onTextSizeChange = {
                 textSize = it
                 prefs.textSize = it
+            },
+            keepScreenOn = keepScreenOn,
+            onKeepScreenOnChange = {
+                keepScreenOn = it
+                prefs.keepScreenOn = it
             },
         )
         return

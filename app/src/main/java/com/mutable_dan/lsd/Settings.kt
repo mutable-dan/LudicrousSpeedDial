@@ -86,6 +86,8 @@ fun SettingsScreen(
     onColumnsChange: (Int) -> Unit,
     textSize: Int,
     onTextSizeChange: (Int) -> Unit,
+    keepScreenOn: Boolean,
+    onKeepScreenOnChange: (Boolean) -> Unit,
 ) {
     val goBack = { onPageChange(if (page == SettingsPage.List) null else SettingsPage.List) }
     // Without this, the system Back gesture would close the app instead of going back a page.
@@ -109,6 +111,8 @@ fun SettingsScreen(
                     onColumnsChange = onColumnsChange,
                     textSize = textSize,
                     onTextSizeChange = onTextSizeChange,
+                    keepScreenOn = keepScreenOn,
+                    onKeepScreenOnChange = onKeepScreenOnChange,
                 )
                 SettingsPage.Privacy -> PrivacyPage()
                 SettingsPage.About -> AboutPage()
@@ -201,6 +205,24 @@ fun StepperRow(
     }
 }
 
+/** A title and subtitle with an on/off switch; tapping anywhere on the row flips it. */
+@Composable
+private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 20.sp, color = Color.White)
+            Text(subtitle, fontSize = 14.sp, color = SubtleTextColor)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Pages
 // ---------------------------------------------------------------------------------------------
@@ -208,7 +230,7 @@ fun StepperRow(
 @Composable
 private fun SettingsListPage(onOpen: (SettingsPage) -> Unit) {
     SettingsCard {
-        SettingsListItem(Icons.Filled.Star, DisplayIconColor, "Display", "Tiles per row, name size, calling") {
+        SettingsListItem(Icons.Filled.Star, DisplayIconColor, "Display", "Tiles per row, name size, calling, screen") {
             onOpen(SettingsPage.Display)
         }
         CardDivider(start = 80)
@@ -261,6 +283,8 @@ private fun DisplayPage(
     onColumnsChange: (Int) -> Unit,
     textSize: Int,
     onTextSizeChange: (Int) -> Unit,
+    keepScreenOn: Boolean,
+    onKeepScreenOnChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -295,19 +319,17 @@ private fun DisplayPage(
 
     SectionLabel("Calling")
     SettingsCard {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { onAskBeforeCallChange(!askBeforeCall) }
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("Ask before calling", fontSize = 20.sp, color = Color.White)
-                Text("Shows big YES / NO buttons", fontSize = 14.sp, color = SubtleTextColor)
-            }
-            Switch(checked = askBeforeCall, onCheckedChange = onAskBeforeCallChange)
-        }
+        SwitchRow("Ask before calling", "Shows big YES / NO buttons", askBeforeCall, onAskBeforeCallChange)
+    }
+
+    SectionLabel("Screen")
+    SettingsCard {
+        SwitchRow(
+            "Keep screen on",
+            "While the app is open. Turn off to let the phone sleep as usual.",
+            keepScreenOn,
+            onKeepScreenOnChange,
+        )
     }
 
     SectionLabel("Favorites")
@@ -334,7 +356,12 @@ private fun PrivacyPage() {
             "The app doesn't have the internet permission, so it can't send anything off the phone.",
         )
         PrivacyPoint("No ads, analytics or tracking", "There are no ad, analytics or tracking libraries in the app.")
-        PrivacyPoint("Contacts stay on your phone", "Your starred contacts are read only to show the tiles.")
+        PrivacyPoint(
+            "Contacts stay on your phone",
+            "Your starred contacts are read only to show the tiles. A copy of them (names, numbers, small " +
+                "photos) is kept in the app's private cache so the grid opens instantly. It never leaves the " +
+                "phone, isn't included in backups, and is deleted with the app's data.",
+        )
         Spacer(Modifier.height(8.dp))
     }
 
