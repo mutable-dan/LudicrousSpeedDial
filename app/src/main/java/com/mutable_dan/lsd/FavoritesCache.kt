@@ -5,9 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 
 /** What was saved after the last load: the contacts, the [fingerprint] they matched, and their photo size. */
 data class CachedFavorites(val fingerprint: String, val photoPx: Int, val contacts: List<FavoriteContact>)
