@@ -33,6 +33,7 @@ object FavoritesCache {
                 BitmapFactory.decodeFile(File(dir, name).path)?.asImageBitmap()
             }
             FavoriteContact(
+                id = o.getLong("id"),
                 key = o.getString("key"),
                 name = o.getString("name"),
                 number = if (o.isNull("number")) null else o.getString("number"),
@@ -61,6 +62,7 @@ object FavoritesCache {
                 }
                 items.put(
                     JSONObject()
+                        .put("id", c.id)
                         .put("key", c.key)
                         .put("name", c.name)
                         .put("number", c.number ?: JSONObject.NULL)

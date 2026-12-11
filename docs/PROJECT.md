@@ -55,7 +55,7 @@ LudicrousSpeedDial/
 ├── app/src/main/res/drawable/ic_launcher_background.xml   starfield
 ├── app/src/main/res/drawable/ic_launcher_foreground.xml   glossy ball + speed streaks + phone handset
 ├── app/src/main/java/com/mutable_dan/lsd/
-│   ├── Contacts.kt              FavoriteContact model, ContactsRepository (load, fingerprint), tilePhotoPx, applySavedOrder, Prefs
+│   ├── Contacts.kt              FavoriteContact model, ContactsRepository (load, fingerprint, repairOrder), tilePhotoPx, applySavedOrder, Prefs
 │   ├── FavoritesCache.kt        saved copy of the last loaded favorites for instant cold starts
 │   ├── MainActivity.kt          main UI: permissions, top bar, grid, drag-reorder, confirm dialog, placeCall, openDialer, openAppSettings
 │   └── Settings.kt              settings screens: list, Display, Privacy and security, About; StepperRow, SwitchRow
@@ -88,7 +88,7 @@ LudicrousSpeedDial/
   run or after the cache was cleared.
 
 ### Saved copy (`FavoritesCache`)
-- `cacheDir/favorites/`: `index.json` (fingerprint, photo size, and each contact's key, name, number, photo file) plus
+- `cacheDir/favorites/`: `index.json` (fingerprint, photo size, and each contact's id, key, name, number, photo file) plus
   `p<N>.jpg` photos at tile size (JPEG 90). Written after every full load to `favorites.tmp/`, then swapped in, so a
   half-written copy is never read. Unreadable or missing → normal load.
 - Why the cache folder: private to the app, **excluded from Android's cloud backup**, deleted with the app's data, and
@@ -98,6 +98,11 @@ LudicrousSpeedDial/
 ### Saved order
 - Stored in SharedPreferences file `lsd`, key `order`: newline-separated **lookup keys**.
 - `applySavedOrder` sorts by saved position; contacts not in the list (newly starred) go at the end, alphabetically.
+- Lookup keys can change on their own (a sync, linking/unlinking contacts, another app's account adding a copy).
+  After every full load, `ContactsRepository.repairOrder` takes saved keys that match no current favorite, resolves
+  each with `Contacts.lookupContact` (which handles old keys), matches the result by contact `_ID`, and saves the
+  order with the new keys. Unresolvable keys (unstarred/deleted) are kept as before. Without this, a contact whose
+  key changed would jump to the end of the grid.
 - Saved on every drag end. Unstarred contacts drop out of the list the next time it's saved.
 
 ### Drag-to-reorder (`FavoritesGrid`)
