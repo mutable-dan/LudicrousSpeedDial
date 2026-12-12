@@ -241,7 +241,12 @@ fun FavoritesScreen() {
         if (contacts != null && fingerprint == shownFingerprint && shownPhotoPx >= neededPhotoPx) {
             return@LaunchedEffect
         }
-        val loaded = withContext(Dispatchers.IO) { ContactsRepository.loadFavorites(context, neededPhotoPx) }
+        val loaded = withContext(Dispatchers.IO) {
+            ContactsRepository.loadFavorites(context, neededPhotoPx).also { favorites ->
+                // Follow contacts whose lookup key changed, so they keep their place.
+                ContactsRepository.repairOrder(context, favorites, prefs.order)?.let { prefs.order = it }
+            }
+        }
         contacts = applySavedOrder(loaded, prefs.order)
         shownFingerprint = fingerprint
         shownPhotoPx = neededPhotoPx

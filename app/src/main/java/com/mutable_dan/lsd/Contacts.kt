@@ -5,13 +5,23 @@ import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.Contacts
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
-/** One starred contact shown as a tile. [key] is the contact's lookup key, used to remember the order. */
-data class FavoriteContact(val key: String, val name: String, val number: String?, val photo: ImageBitmap?)
+/**
+ * One starred contact shown as a tile. [key] is the contact's lookup key, used to remember the order; [id] is
+ * its row id, used to recognize it when Android has changed its lookup key (see [ContactsRepository.repairOrder]).
+ */
+data class FavoriteContact(
+    val id: Long,
+    val key: String,
+    val name: String,
+    val number: String?,
+    val photo: ImageBitmap?,
+)
 
 object ContactsRepository {
 
@@ -63,8 +73,46 @@ object ContactsRepository {
         }
         val numbers = bestNumbers(cr, rows.filter { it.hasPhone }.map { it.id })
         return rows.map { r ->
-            FavoriteContact(r.key, r.name, numbers[r.id], loadPhoto(cr, r.id, photoPx)?.asImageBitmap())
+            FavoriteContact(r.id, r.key, r.name, numbers[r.id], loadPhoto(cr, r.id, photoPx)?.asImageBitmap())
         }
+    }
+
+    /**
+     * Lookup keys can change without the user doing anything (a sync, linking or unlinking contacts, a copy
+     * added by another app's account), which would drop that contact out of the saved order and move it to the
+     * end. Finds the saved keys that no longer match any of [favorites], asks Android which contact each one
+     * belongs to now, and swaps in that contact's current key. Returns the repaired order, or null if nothing
+     * changed. Keys that can't be matched (unstarred or deleted contacts) are kept, as before.
+     */
+    fun repairOrder(context: Context, favorites: List<FavoriteContact>, savedOrder: List<String>): List<String>? {
+        val currentKeys = favorites.mapTo(HashSet()) { it.key }
+        if (savedOrder.all { it in currentKeys }) return null
+        val byId = favorites.associateBy { it.id }
+        val cr = context.contentResolver
+        var changed = false
+        val repaired = mutableListOf<String>()
+        for (key in savedOrder) {
+            if (key in currentKeys) {
+                repaired += key
+                continue
+            }
+            val newKey = try {
+                Contacts.lookupContact(cr, Uri.withAppendedPath(Contacts.CONTENT_LOOKUP_URI, key))
+                    ?.let { byId[ContentUris.parseId(it)]?.key }
+            } catch (e: Exception) {
+                null
+            }
+            when {
+                newKey == null -> repaired += key
+                // Already in the order under its new key (moved after the key changed): drop the old one.
+                newKey in savedOrder || newKey in repaired -> changed = true
+                else -> {
+                    repaired += newKey
+                    changed = true
+                }
+            }
+        }
+        return if (changed) repaired else null
     }
 
     /**
