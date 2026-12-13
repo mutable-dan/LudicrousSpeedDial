@@ -326,7 +326,7 @@ private fun DisplayPage(
     SettingsCard {
         SwitchRow(
             "Keep screen on",
-            "While the app is open. Turn off to let the phone sleep as usual.",
+            "While the app is open. Otherwise the phone sleeps as usual.",
             keepScreenOn,
             onKeepScreenOnChange,
         )
