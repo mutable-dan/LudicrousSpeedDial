@@ -209,7 +209,7 @@ class Prefs(context: Context) {
 
     /** Keep the screen on while the app is in the foreground. Off lets the phone sleep as usual. */
     var keepScreenOn: Boolean
-        get() = sp.getBoolean("keep_screen_on", true)
+        get() = sp.getBoolean("keep_screen_on", false)
         set(value) = sp.edit().putBoolean("keep_screen_on", value).apply()
 
     /** Contact-name text size in percent (100 = normal). */

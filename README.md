@@ -26,7 +26,7 @@ This app brings the grid back: your favorites, big, on one screen, with nothing 
 - **Settings** (gear icon) has three pages: **Display**, **Privacy and security**, and **About** (version,
   build details, a link to this repository and the license).
 - Opens instantly, even after Android has closed it in the background.
-- **Keep screen on** (on by default, Settings > Display): the screen stays on while the app is open. Turn it off to let the phone sleep as usual.
+- **Keep screen on** (off by default, Settings > Display): turn it on to keep the screen awake while the app is open.
 - Calls always go through your current default phone app, even with several dialer apps installed.
 - If you deny the "make phone calls" permission, tapping opens the dialer with the number filled in instead.
 - For a contact with several numbers, the number marked as default in Contacts is used (otherwise the first one).

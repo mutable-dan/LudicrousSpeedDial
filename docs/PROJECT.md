@@ -19,7 +19,7 @@ as round photo tiles in a grid. Tapping a tile places a call, optionally after a
 | Ask before calling | On by default. Full-screen dialog with red NO / green YES buttons that fill the space below the name and number, with a 32dp gap. The photo is hidden in landscape. Toggle in Settings > Display. |
 | Tiles per row | 2–8 (default 3), −/+ stepper in Settings > Display. Text and initial sizes scale with the count (`tileStyle`); names drop to one line at 6+. |
 | Name text size | 70–150% in 10% steps (default 100%), −/+ stepper in Settings > Display. Scales only the contact names under the tiles, on top of the per-column size; initials, top bar, Settings and the YES/NO screen are unaffected. Stacks with Android's system font size. |
-| Keep screen on | Setting (Display page), on by default. While on, `View.keepScreenOn` keeps the screen awake while the app is visible; off lets the phone sleep on its normal timeout. |
+| Keep screen on | Setting (Display page), off by default. While on, `View.keepScreenOn` keeps the screen awake while the app is visible; off lets the phone sleep on its normal timeout. |
 | Fast start / auto refresh | Cold start shows a saved copy of the grid instantly, then checks Contacts in the background. Every return to the foreground runs a cheap change check and reloads only if favorites changed. |
 | Empty state | No starred contacts → "No favorites yet" with an **Open Contacts** button. Settings > Display also has "Choose favorites in Contacts". |
 | Settings | Gear in the top bar → full-screen Settings list (Telegram-style rows: colored icon, title, subtitle, `>`): **Display** (tiles per row, name text size, ask before calling, keep screen on, choose favorites), **Privacy and security** (the README's privacy points, what each permission is for, **Open app permissions** button), **About** (icon, name, version, build details, GitHub link, License card: GPL-3.0-or-later, copyright, no-warranty and where-to-find-it lines, plain text so forks keep the GPL's "Appropriate Legal Notices"). The back arrow and the system Back gesture go page → list → favorites. |
@@ -128,7 +128,7 @@ LudicrousSpeedDial/
 |---|---|---|
 | `order` | String (newline-separated lookup keys) | empty |
 | `ask_before_call` | Boolean | true |
-| `keep_screen_on` | Boolean | true |
+| `keep_screen_on` | Boolean | false |
 | `columns` | Int, clamped to 2–8 (`MIN_COLUMNS`/`MAX_COLUMNS`); older saved 1 → 2 | 3 (`DEFAULT_COLUMNS`) |
 | `text_size` | Int percent, clamped to 70–150 (`MIN_TEXT_SIZE`/`MAX_TEXT_SIZE`) | 100 (`DEFAULT_TEXT_SIZE`) |
 
