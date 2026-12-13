@@ -1,4 +1,4 @@
-# Test build, no release: runs ktlint and lint and builds the debug APK, attached to the run as an artifact.
+# Test build, no release: runs ktlint and lint and builds the release and debug APKs, attached to the run as artifacts.
 # Runs on every pull request into main, and by hand from Actions > Build > Run workflow.
 name: Build
 
@@ -28,7 +28,7 @@ jobs:
           gradle-version: 8.11.1
 
       - name: Lint and build
-        run: gradle ktlintCheck lint assembleDebug
+        run: gradle ktlintCheck lint assembleRelease assembleDebug
 
       - name: Upload lint report
         if: failure()
@@ -40,7 +40,15 @@ jobs:
             app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
 
-      - name: Upload APK
+      # Release: what to install (starts faster). Debug: for debugging in Android Studio.
+      - name: Upload release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: lsd-release
+          path: app/build/outputs/apk/release/lsd-release.apk
+          retention-days: 14
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
           name: lsd-debug

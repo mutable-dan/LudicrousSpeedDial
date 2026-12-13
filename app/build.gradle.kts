@@ -48,8 +48,14 @@ android {
     }
 
     buildTypes {
+        // Release builds start noticeably faster than debug ones: R8 shrinks and optimizes the code, and Android
+        // precompiles the hot startup code from Compose's bundled baseline profiles (it skips that for debuggable
+        // apps). Signed with the same shared key, so a release installs over a debug build and back.
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

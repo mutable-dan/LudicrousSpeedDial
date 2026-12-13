@@ -13,7 +13,7 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="Ludicrous Speed Dial"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.Lsd">
 
         <activity
             android:name=".MainActivity"
