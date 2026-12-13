@@ -46,6 +46,8 @@ included in backups and is deleted with the app's data.
    Let it finish "Gradle sync" (it downloads what it needs the first time).
 3. Build the installable file: **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
    The file is `app/build/outputs/apk/debug/lsd-debug.apk`.
+   For the faster-starting release build, first pick `release` in the **Build Variants** panel
+   (View > Tool Windows > Build Variants); the file is then `app/build/outputs/apk/release/lsd-release.apk`.
 
 ## Install
 Get the APK one of two ways:
@@ -60,7 +62,7 @@ built them yourself. If the phone says the app can't be installed or "conflicts 
 installed copy was signed with a different key (a build from before December 2026, or someone else's).
 Uninstall it first; this resets the tile order and Settings.
 
-**About the signing key:** every build, including the downloads, is a debug build signed with
+**About the signing key:** every build, debug or release, including the downloads, is signed with
 `app/debug.keystore`, which is checked into this repository on purpose. It is **not a secret** (its password
 is `android`), so anyone could sign an APK that your phone would accept as an update to this app.
 Only install APKs from this repository's Releases page or your own build.

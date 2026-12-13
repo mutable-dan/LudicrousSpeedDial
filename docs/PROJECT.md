@@ -29,7 +29,8 @@ as round photo tiles in a grid. Tapping a tile places a call, optionally after a
 | Look | Dark blue-gray background, rounded "pill" top bar (Open dialer button, pencil, gear), light-blue accent. |
 
 ## Tech stack
-- Kotlin 2.1.0, Jetpack Compose (BOM 2024.12.01), Material 3, dark theme (colors are constants at the top of `MainActivity.kt`)
+- Kotlin 2.1.0, Jetpack Compose (BOM 2024.12.01), Material 3, dark theme (colors are constants at the top of `MainActivity.kt`;
+  the window theme `Theme.Lsd` in `res/values/themes.xml` repeats the background color, keep the two in step)
 - Android Gradle Plugin 8.7.3, Gradle 8.11.1, Java 17
 - `compileSdk` / `targetSdk` 35, `minSdk` 26 (Android 8.0)
 - No third-party libraries (no Coil, no reorder library); photos are decoded with `BitmapFactory`.
@@ -46,11 +47,13 @@ LudicrousSpeedDial/
 ├── .editorconfig                ktlint style (android_studio, 120 cols, @Composable names allowed, trailing commas, package-name rule off)
 ├── .gitignore                   build output, caches, local.properties, signing keys, personal Claude files
 ├── .claude/skills/sync-docs/SKILL.md   the /sync-docs docs check
-├── .github/workflows/build.yml     test build on pull requests (or by hand): lint, build, APK as a run artifact
-├── .github/workflows/release.yml   manual GitHub Actions release: lint, build, publish APK
-├── app/build.gradle.kts         SDK levels, dependencies, archivesName = "lsd", version from -P properties, debug signing
+├── .github/workflows/build.yml     test build on pull requests (or by hand): lint, build, release + debug APKs as run artifacts
+├── .github/workflows/release.yml   manual GitHub Actions release: lint, build release APK, publish it
+├── app/build.gradle.kts         SDK levels, dependencies, archivesName = "lsd", version from -P properties, shared signing, R8 for release
+├── app/proguard-rules.pro       R8 rules for release (none needed so far)
 ├── app/debug.keystore           shared, non-secret debug signing key (committed on purpose)
-├── app/src/main/AndroidManifest.xml   permissions, label, launcher activity
+├── app/src/main/AndroidManifest.xml   permissions, label, theme, launcher activity
+├── app/src/main/res/values/themes.xml   Theme.Lsd: window, status and nav bar in the app's background color
 ├── app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml   adaptive launcher icon
 ├── app/src/main/res/drawable/ic_launcher_background.xml   starfield
 ├── app/src/main/res/drawable/ic_launcher_foreground.xml   glossy ball + speed streaks + phone handset
@@ -58,7 +61,8 @@ LudicrousSpeedDial/
 │   ├── Contacts.kt              FavoriteContact model, ContactsRepository (load, fingerprint, repairOrder), tilePhotoPx, applySavedOrder, Prefs
 │   ├── FavoritesCache.kt        saved copy of the last loaded favorites for instant cold starts
 │   ├── MainActivity.kt          main UI: permissions, top bar, grid, drag-reorder, confirm dialog, placeCall, openDialer, openAppSettings
-│   └── Settings.kt              settings screens: list, Display, Privacy and security, About; StepperRow, SwitchRow
+│   ├── Settings.kt              settings screens: list, Display, Privacy and security, About; StepperRow, SwitchRow
+│   └── StartupLog.kt            timing of startup and loading steps, to Logcat (tag `lsd`)
 ├── docs/PROJECT.md              this file
 └── docs/mockup-main-3-columns.png   main-screen mockup shown in the README
 ```
@@ -83,9 +87,13 @@ LudicrousSpeedDial/
   enough → no reload. Otherwise a full load runs while the current grid stays on screen.
 - Photos are reloaded when `tilePhotoPx` grows (fewer tiles per row, or rotating to landscape); until then the smaller
   photos are shown slightly soft.
-- **Cold start** (Android closed the app in the background, or after rotation): `FavoritesCache.read` shows the saved
-  copy at once, then the fingerprint check above decides whether to reload. The spinner only shows on the very first
-  run or after the cache was cleared.
+- **Cold start** (Android closed the app in the background, or after rotation): `FavoritesCache.read` starts as soon
+  as the screen is first composed (its own `LaunchedEffect`, not waiting for the first resume) and shows the saved
+  copy at once. The fingerprint check waits for that read (`CompletableDeferred`), then decides whether to reload.
+  The spinner only shows on the very first run or after the cache was cleared.
+- **Timing log:** `StartupLog.step` writes each step to Logcat under the tag `lsd` (release builds too): `activity
+  created`, `saved copy`, `fingerprint`, `full load`, `save copy`, each with how long it took and the process age
+  (on a cold start, time since the icon was tapped). Filter Logcat by `tag:lsd` to see where startup time goes.
 
 ### Saved copy (`FavoritesCache`)
 - `cacheDir/favorites/`: `index.json` (fingerprint, photo size, and each contact's id, key, name, number, photo file) plus
@@ -159,7 +167,8 @@ LudicrousSpeedDial/
 
 ## Building
 - Open the repository folder in Android Studio and Run, or **Build > Build APK(s)** →
-  `app/build/outputs/apk/debug/lsd-debug.apk`. The README covers installing the APK
+  `app/build/outputs/apk/debug/lsd-debug.apk`. For a release build, pick `release` in the **Build Variants**
+  panel first → `app/build/outputs/apk/release/lsd-release.apk`. The README covers installing the APK
   (copy to the phone via Telegram or USB file transfer, or `adb install`).
 - The Gradle wrapper JAR is not checked in; Android Studio uses `gradle/wrapper/gradle-wrapper.properties`.
   To build from the command line, run `gradle wrapper` once to generate `gradlew`.
@@ -169,11 +178,16 @@ LudicrousSpeedDial/
 - `buildFeatures.buildConfig = true` for the About screen's `BuildConfig` fields (see Settings screens).
 - Version: `versionName` / `versionCode` come from the Gradle properties `appVersionName` / `appVersionCode`
   (`-P…` on the command line). Local builds without them are `1.0` / `1`.
+- **Build types.** `release` has R8 on (`isMinifyEnabled`, `isShrinkResources`, rules in `app/proguard-rules.pro`,
+  empty because nothing uses reflection) and is signed with the same shared key as debug. It starts noticeably
+  faster: R8 optimizes the code, and Android precompiles Compose's bundled baseline profiles at install, which it
+  skips for debuggable apps. GitHub releases ship the release build; debug is for debugging in Android Studio.
+  The two install over each other (same key), keeping settings.
 - First built and tested on 2026-12-04: Android Studio on Linux, Android 14 phone (API 34).
 
 ### Signing
-- Debug builds (local and GitHub) sign with `app/debug.keystore`, set in `signingConfigs.debug` in
-  `app/build.gradle.kts`. It is committed on purpose; `.gitignore` blocks `*.keystore` / `*.jks` except this file.
+- Debug and release builds (local and GitHub) sign with `app/debug.keystore`, set in `signingConfigs.debug` in
+  `app/build.gradle.kts` (release uses it through `signingConfig = signingConfigs.getByName("debug")`). It is committed on purpose; `.gitignore` blocks `*.keystore` / `*.jks` except this file.
 - Alias `androiddebugkey`, store and key password `android` (Android's debug defaults), PKCS12, RSA 2048,
   valid 10000 days. Created 2026-12-05 with `keytool`. SHA-256:
   `AB:CA:DD:1A:4E:2F:3D:2A:A3:6B:FC:40:D6:76:BF:CF:B9:86:EB:39:B0:D4:6B:FE:C8:5E:49:B4:37:64:8B:7D`
@@ -187,9 +201,10 @@ LudicrousSpeedDial/
 
 ### Test builds (GitHub Actions)
 - `.github/workflows/build.yml` runs on every pull request into `main`, and by hand from **Actions > Build > Run
-  workflow** (choose a branch). It runs `gradle ktlintCheck lint assembleDebug`, so a broken PR shows a failed check
+  workflow** (choose a branch). It runs `gradle ktlintCheck lint assembleRelease assembleDebug`, so a broken PR shows a failed check
   before it's merged. No tag, no release.
-- The APK is attached to the run as the `lsd-debug` artifact (kept 14 days; downloading needs a GitHub login).
+- Both APKs are attached to the run as the `lsd-release` (install this one) and `lsd-debug` artifacts (kept 14
+  days; downloading needs a GitHub login).
   On failure the ktlint and Android Lint reports are attached instead.
 - **Why a separate workflow:** GitHub only offers "Run workflow" for workflows already on the default branch, so a
   manual-only workflow can't test a change to the build itself before it's merged. The `pull_request` trigger runs the
@@ -203,14 +218,14 @@ LudicrousSpeedDial/
 - `.github/workflows/release.yml`, manual only: **Actions > Release > Run workflow**, enter a version like `1.1`.
   Nothing runs on push.
 - Steps: check the version format and that tag `v<version>` doesn't exist → `gradle ktlintCheck lint` (failure
-  stops the release and uploads the ktlint and Android Lint reports as a run artifact) → `gradle assembleDebug` with
+  stops the release and uploads the ktlint and Android Lint reports as a run artifact) → `gradle assembleRelease` with
   `-PappVersionName=<version> -PappVersionCode=<run number>` → `gh release create v<version>` with
   `lsd-<version>.apk` attached and auto-generated notes. Anyone can download release files, no login needed.
 - `versionCode` is the workflow run number, so it always goes up (needed for one release to update another).
 - Installs Gradle 8.11.1 with `gradle/actions/setup-gradle` because `gradlew` isn't checked in. Keep it in step
   with `gradle-wrapper.properties`. JDK 17 (Temurin); the runner's preinstalled Android SDK is used.
-- **Debug-signed with the shared project key** (see Signing below), so releases and local builds install over
-  each other.
+- **Release build, signed with the shared project key** (see Signing below), so releases and local builds install
+  over each other.
 
 ### Build setup gotchas
 - **Gradle JDK must be 17–23.** Gradle 8.11.1 can't run on JDK 25, and recent Android Studio releases bundle

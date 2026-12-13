@@ -1,5 +1,6 @@
 # Manual release: Actions > Release > Run workflow, enter a version such as 1.1.
-# Runs ktlint and lint, builds the APK with that version, and publishes it as GitHub Release v<version>.
+# Runs ktlint and lint, builds the release APK (R8-optimized, signed with the shared key) with that version,
+# and publishes it as GitHub Release v<version>.
 name: Release
 
 on:
@@ -58,7 +59,7 @@ jobs:
       # versionCode must go up with every release for one to update another; the run number always does.
       - name: Build APK
         run: >
-          gradle assembleDebug
+          gradle assembleRelease
           -PappVersionName="$VERSION"
           -PappVersionCode=${{ github.run_number }}
 
@@ -66,7 +67,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/lsd-debug.apk "lsd-$VERSION.apk"
+          cp app/build/outputs/apk/release/lsd-release.apk "lsd-$VERSION.apk"
           gh release create "v$VERSION" "lsd-$VERSION.apk" \
             --title "v$VERSION" \
             --target "$GITHUB_SHA" \

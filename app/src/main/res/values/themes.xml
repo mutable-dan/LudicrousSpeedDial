@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same color as BackgroundColor in MainActivity.kt, so the window shown while the app starts
+         (and the Android 12+ splash screen) matches the app instead of flashing a different shade. -->
+    <color name="lsd_background">#FF1B2228</color>
+
+    <style name="Theme.Lsd" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lsd_background</item>
+        <item name="android:statusBarColor">@color/lsd_background</item>
+        <item name="android:navigationBarColor">@color/lsd_background</item>
+    </style>
+</resources>

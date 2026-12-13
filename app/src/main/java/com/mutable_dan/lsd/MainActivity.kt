@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
 import android.widget.Toast
@@ -89,6 +90,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -103,6 +105,7 @@ private val EditRingColor = Color(0xFF90A4AE)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        StartupLog.step("activity created")
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -221,6 +224,21 @@ fun FavoritesScreen() {
     var shownPhotoPx by remember { mutableIntStateOf(0) }
     val neededPhotoPx = tilePhotoPx(context, columns)
 
+    // The saved copy is read as soon as the screen is first composed (not at the first resume), so on a cold
+    // start the grid appears without waiting; the check below waits for this read before deciding anything.
+    val cacheRead = remember { CompletableDeferred<Unit>() }
+    LaunchedEffect(Unit) {
+        val start = SystemClock.elapsedRealtime()
+        val cached = withContext(Dispatchers.IO) { FavoritesCache.read(context) }
+        if (cached != null && contacts == null) {
+            contacts = applySavedOrder(cached.contacts, prefs.order)
+            shownFingerprint = cached.fingerprint
+            shownPhotoPx = cached.photoPx
+        }
+        StartupLog.step("saved copy", start, cached?.let { "${it.contacts.size} contacts" } ?: "none")
+        cacheRead.complete(Unit)
+    }
+
     // Check for changes every time the app comes to the foreground, so newly starred contacts show up.
     LifecycleResumeEffect(Unit) {
         reloadTick++
@@ -228,19 +246,15 @@ fun FavoritesScreen() {
     }
     LaunchedEffect(reloadTick, neededPhotoPx) {
         if (reloadTick == 0) return@LaunchedEffect
-        // Cold start: show the saved copy right away, then check it below.
-        if (contacts == null) {
-            withContext(Dispatchers.IO) { FavoritesCache.read(context) }?.let { cached ->
-                contacts = applySavedOrder(cached.contacts, prefs.order)
-                shownFingerprint = cached.fingerprint
-                shownPhotoPx = cached.photoPx
-            }
-        }
+        cacheRead.await()
         // Reload only if the favorites changed, or the photos are now too small for the tiles.
+        var start = SystemClock.elapsedRealtime()
         val fingerprint = withContext(Dispatchers.IO) { ContactsRepository.fingerprint(context) }
-        if (contacts != null && fingerprint == shownFingerprint && shownPhotoPx >= neededPhotoPx) {
-            return@LaunchedEffect
-        }
+        val unchanged = contacts != null && fingerprint == shownFingerprint && shownPhotoPx >= neededPhotoPx
+        StartupLog.step("fingerprint", start, if (unchanged) "unchanged" else "reload needed")
+        if (unchanged) return@LaunchedEffect
+
+        start = SystemClock.elapsedRealtime()
         val loaded = withContext(Dispatchers.IO) {
             ContactsRepository.loadFavorites(context, neededPhotoPx).also { favorites ->
                 // Follow contacts whose lookup key changed, so they keep their place.
@@ -250,9 +264,13 @@ fun FavoritesScreen() {
         contacts = applySavedOrder(loaded, prefs.order)
         shownFingerprint = fingerprint
         shownPhotoPx = neededPhotoPx
+        StartupLog.step("full load", start, "${loaded.size} contacts, photos $neededPhotoPx px")
+
+        start = SystemClock.elapsedRealtime()
         withContext(Dispatchers.IO) {
             FavoritesCache.write(context, CachedFavorites(fingerprint, neededPhotoPx, loaded))
         }
+        StartupLog.step("save copy", start)
     }
 
     fun onTileTap(contact: FavoriteContact) {
